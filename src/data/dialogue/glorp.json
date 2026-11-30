@@ -1,20 +1,113 @@
 {
   "id": "glorp",
-  "entries": [{ "node": "hello" }],
+  "entries": [
+    { "if": [{ "type": "contractComplete", "contract": "old_harbor" }], "node": "claim" },
+    { "if": [{ "type": "contractClaimed", "contract": "old_harbor" }], "node": "more" },
+    { "if": [{ "type": "flag", "flag": "glorp_office_met" }], "node": "progress" },
+    { "node": "hello" }
+  ],
   "nodes": {
     "hello": {
       "speaker": "glorp",
-      "text": "Human female. Deliver portraits. My readers on Zorb-9 demand scandal.",
-      "next": "reply"
+      "text": "Welcome to The Peachy Post. Port Peachy's most trusted human newspaper. By humans.",
+      "effects": [{ "type": "setFlag", "flag": "glorp_office_met" }],
+      "next": "hello2"
     },
-    "reply": {
+    "hello2": {
       "speaker": "maya",
-      "text": "Scandal, willing models and invoices. Got it, boss.",
-      "next": "end"
+      "text": "Cozy. Why is the water cooler full of green slime?",
+      "next": "hello3"
     },
-    "end": {
+    "hello3": {
       "speaker": "glorp",
-      "text": "Excellent. I will pretend to be a normal man while you work."
+      "text": "Hydration. Now, business. I issue contracts. One set of portraits per place.",
+      "next": "hello4"
+    },
+    "hello4": {
+      "speaker": "glorp",
+      "text": "Old Harbor first. Photograph every lady on my list. One star or more. Willing, always.",
+      "next": "hello5"
+    },
+    "hello5": {
+      "speaker": "glorp",
+      "text": "Complete the set and I pay a bonus. A large human bonus. Plus a shiny mystery object.",
+      "next": "hello6"
+    },
+    "hello6": {
+      "speaker": "glorp",
+      "text": "The list hangs on the scandal board in your dwelling. Also in my third stomach.",
+      "next": "hello7"
+    },
+    "hello7": {
+      "speaker": "maya",
+      "text": "Your third what?",
+      "next": "hello8"
+    },
+    "hello8": {
+      "speaker": "glorp",
+      "text": "My third... pocket. Humans have pockets. I have many pockets. Normal. Go."
+    },
+    "progress": {
+      "speaker": "glorp",
+      "text": "Report, human female. Is the Old Harbor set complete?",
+      "choices": [
+        { "text": "Working on it.", "next": "progress_working" },
+        { "text": "Remind me of the deal.", "next": "progress_deal" }
+      ]
+    },
+    "progress_working": {
+      "speaker": "glorp",
+      "text": "Work faster. My readers on Zorb-9 are refreshing the page with all four hands."
+    },
+    "progress_deal": {
+      "speaker": "glorp",
+      "text": "Every lady on the list, one star or more, all willing. Then: money. And a shiny thing."
+    },
+    "claim": {
+      "speaker": "glorp",
+      "text": "The Old Harbor set is complete. My readers have fainted. Three of them permanently.",
+      "next": "claim2"
+    },
+    "claim2": {
+      "speaker": "maya",
+      "text": "Tragic. So. About that bonus.",
+      "choices": [
+        { "text": "Collect the bonus.", "next": "payout", "if": [{ "type": "contractComplete", "contract": "old_harbor" }] },
+        { "text": "Let him sweat a little.", "next": "sweat" }
+      ]
+    },
+    "sweat": {
+      "speaker": "glorp",
+      "text": "I do not sweat. I secrete. Return soon. The money grows lonely in my pocket."
+    },
+    "payout": {
+      "speaker": "glorp",
+      "text": "Your bonus. Human money, freshly laundered. In the sink. With soap.",
+      "effects": [{ "type": "claimContract", "contract": "old_harbor" }],
+      "next": "payout2"
+    },
+    "payout2": {
+      "speaker": "glorp",
+      "text": "And this: a wristband for the Neon Mile. There, the humans come out at night.",
+      "next": "payout3"
+    },
+    "payout3": {
+      "speaker": "glorp",
+      "text": "They dance. They glow. They wear even less than here. For science, you must go.",
+      "next": "payout4"
+    },
+    "payout4": {
+      "speaker": "maya",
+      "text": "Mr. Glorp, are you blushing? Your face is sliding off a little.",
+      "next": "payout5"
+    },
+    "payout5": {
+      "speaker": "glorp",
+      "text": "It is warm. The Neon Mile opens soon. They are still plugging in the neon."
+    },
+    "more": {
+      "speaker": "glorp",
+      "text": "The Old Harbor collection sold out on Zorb-9. More humans needed. Shinier humans."
     }
   }
 }

@@ -34,7 +34,7 @@ describe('DialogueRunner', () => {
     expect(pitch?.choices.map((c) => c.text)).toEqual(["Apron only? I'm in.", 'Keep the oven mitts on.']);
   });
 
-  it(`choosing "Apron only? I'm in." sets samantha_agreed, starts the quest, then ends with pendingShoot`, () => {
+  it(`choosing "Apron only? I'm in." starts the quest and names the truffle, but no shoot yet`, () => {
     const r = samantha();
     r.start();
     r.advance();
@@ -42,24 +42,25 @@ describe('DialogueRunner', () => {
     const pitch = r.advance()!;
     const yes = r.advance(pitch.choices[0]!.index);
     expect(yes?.text).toContain('load-bearing');
-    expect(state.flags['samantha_agreed']).toBe(true);
     expect(state.quests['samantha_hot_buns']).toEqual({ step: 0, done: false });
+    expect(r.advance()?.text).toContain('truffle');
+    let view = r.advance();
+    while (view) view = r.advance();
     expect(r.pendingShoot).toBeNull();
-    const go = r.advance();
-    expect(go?.text).toContain('Make me look edible!');
-    expect(r.pendingShoot).toBe('samantha_hot_buns');
-    expect(r.advance()).toBeNull();
     expect(r.ended).toBe(true);
   });
 
-  it('starts at ready once samantha_agreed is set', () => {
-    state.flags['samantha_agreed'] = true;
-    const view = samantha().start();
-    expect(view.text).toContain('caramelize');
+  it('starts at ready (Make me look edible! → shoot) once she has the truffle and a heart', () => {
+    state.flags['samantha_got_truffle'] = true;
+    state.hearts['samantha'] = { points: 100, giftDay: 0, chatDay: 0 };
+    const r = samantha();
+    const ready = r.start();
+    expect(ready.text).toContain('caramelize');
+    expect(r.advance(ready.choices[0]!.index)?.text).toContain('Make me look edible!');
+    expect(r.pendingShoot).toBe('samantha_hot_buns');
   });
 
   it('starts at after once the quest is done', () => {
-    state.flags['samantha_agreed'] = true;
     state.quests['samantha_hot_buns'] = { step: 0, done: true };
     expect(samantha().start().text).toContain('million copies');
   });

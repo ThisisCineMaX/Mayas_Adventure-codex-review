@@ -1,5 +1,5 @@
 {
   "id": "kiosk",
-  "name": "Harbor Kiosk",
-  "stock": [{ "item": "coffee" }]
+  "name": "Kiki's Kiosk",
+  "stock": [{ "item": "coffee" }, { "item": "chocolates" }, { "item": "roses" }, { "item": "cheap_wine" }]
 }

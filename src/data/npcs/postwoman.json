@@ -1,8 +1,10 @@
 {
   "id": "postwoman",
-  "name": "Postwoman",
+  "name": "Postie Pam",
   "role": "townsfolk",
   "sprite": "npc_placeholder",
   "tint": "#4A90C2",
-  "dialogue": "postwoman"
+  "dialogue": "postwoman",
+  "blip": 300,
+  "gifts": { "loved": ["coffee"], "liked": ["cheap_wine"], "hated": ["roses"] }
 }

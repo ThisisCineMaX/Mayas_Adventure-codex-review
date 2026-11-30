@@ -1,8 +1,10 @@
 {
   "id": "landlady",
-  "name": "Landlady",
+  "name": "Mrs. Dagmar Pfennig",
   "role": "townsfolk",
   "sprite": "npc_placeholder",
   "tint": "#D95B5B",
-  "dialogue": "landlady"
+  "dialogue": "landlady",
+  "blip": 220,
+  "gifts": { "loved": ["chocolates"], "liked": ["roses"], "hated": ["cheap_wine"] }
 }

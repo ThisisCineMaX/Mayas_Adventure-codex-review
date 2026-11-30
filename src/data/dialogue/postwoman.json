@@ -1,7 +1,100 @@
 {
   "id": "postwoman",
-  "entries": [{ "node": "hello" }],
+  "entries": [
+    { "if": [{ "type": "flag", "flag": "postwoman_letter_traded" }], "node": "after" },
+    { "if": [{ "type": "flag", "flag": "postwoman_met" }, { "type": "hasItem", "item": "coffee" }], "node": "sniff" },
+    { "if": [{ "type": "flag", "flag": "postwoman_met" }], "node": "again" },
+    { "node": "hello" }
+  ],
   "nodes": {
-    "hello": { "speaker": "postwoman", "text": "Placeholder: the postwoman has a parcel for somebody." }
+    "hello": {
+      "speaker": "postwoman",
+      "text": "Mail's late. Mail stays late until Pam gets her coffee. I'm Pam. Hi. Ugh.",
+      "effects": [{ "type": "setFlag", "flag": "postwoman_met" }],
+      "next": "hello2"
+    },
+    "hello2": {
+      "speaker": "maya",
+      "text": "Rough morning? Your calves look like they could kick a car.",
+      "next": "hello3"
+    },
+    "hello3": {
+      "speaker": "postwoman",
+      "text": "Twelve years of parcels. Thighs of steel, brain of soup. Feel free to stare.",
+      "next": "hello4"
+    },
+    "hello4": {
+      "speaker": "postwoman",
+      "text": "Worst part? This love letter. \"To the hottest chef in the harbor.\" No name. No street.",
+      "next": "hello5"
+    },
+    "hello5": {
+      "speaker": "maya",
+      "text": "That's a short list. And a spicy one.",
+      "next": "hello6"
+    },
+    "hello6": {
+      "speaker": "postwoman",
+      "text": "I deliver mail, I don't judge hotness. Union rules. Bring me a coffee and it's yours.",
+      "choices": [
+        { "text": "Here, have a coffee.", "next": "trade", "if": [{ "type": "hasItem", "item": "coffee" }] },
+        { "text": "One coffee, coming up.", "next": null }
+      ]
+    },
+    "again": {
+      "speaker": "postwoman",
+      "text": "Still no coffee? I just tried to post a seagull. He didn't fit the slot.",
+      "next": "again2"
+    },
+    "again2": {
+      "speaker": "postwoman",
+      "text": "That love letter's still in my bag. Sweating. I think it's getting hotter."
+    },
+    "sniff": {
+      "speaker": "postwoman",
+      "text": "Is that... coffee? Don't play with me, Maya. I bite before nine. After nine too.",
+      "choices": [
+        { "text": "Here, have a coffee.", "next": "trade", "if": [{ "type": "hasItem", "item": "coffee" }] },
+        { "text": "Not for you. Yet.", "next": "cruel" }
+      ]
+    },
+    "cruel": {
+      "speaker": "postwoman",
+      "text": "Cruel. Hot, but cruel. I'll be here, vibrating."
+    },
+    "trade": {
+      "speaker": "maya",
+      "text": "One coffee. Black, like your mood.",
+      "next": "trade2"
+    },
+    "trade2": {
+      "speaker": "postwoman",
+      "text": "Ohhh. Ohhh YES. I can see through time. Take the letter, it's yours.",
+      "effects": [
+        { "type": "takeItem", "item": "coffee" },
+        { "type": "giveItem", "item": "love_letter" },
+        { "type": "setFlag", "flag": "postwoman_letter_traded" },
+        { "type": "addHearts", "npc": "postwoman", "amount": 1 }
+      ],
+      "next": "trade3"
+    },
+    "trade3": {
+      "speaker": "postwoman",
+      "text": "If it's for you, I never saw it. If it's from you... nice use of \"ravish\"."
+    },
+    "after": {
+      "speaker": "postwoman",
+      "text": "Forty letters delivered before nine! Some even to the right houses.",
+      "next": "after2"
+    },
+    "after2": {
+      "speaker": "maya",
+      "text": "And the rest?",
+      "next": "after3"
+    },
+    "after3": {
+      "speaker": "postwoman",
+      "text": "I read them first. For security. Mrs. Pfennig ordered forty curlers and one tiny bikini."
+    }
   }
 }

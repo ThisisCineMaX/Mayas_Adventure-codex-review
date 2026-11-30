@@ -6,5 +6,6 @@
   "tint": "#8FBF6A",
   "dialogue": "glorp",
   "portrait": "portrait_glorp",
-  "blip": 110
+  "blip": 110,
+  "gifts": { "loved": ["roses"], "liked": ["cheap_wine"], "hated": ["chocolates"] }
 }

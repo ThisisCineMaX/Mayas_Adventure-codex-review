@@ -7,5 +7,6 @@
   "dialogue": "samantha",
   "portrait": "portrait_samantha",
   "blip": 700,
-  "album": { "order": 1, "teaser": "Runs the fish stall. Allegedly cooks." }
+  "album": { "order": 1, "teaser": "Runs the pink bistro. Poses only with the right garnish." },
+  "gifts": { "loved": ["chocolates"], "liked": ["cheap_wine"], "hated": ["coffee"] }
 }

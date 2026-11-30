@@ -1,7 +1,73 @@
 {
   "id": "kiosk",
-  "entries": [{ "node": "hello" }],
+  "entries": [
+    { "if": [{ "type": "flag", "flag": "kiosk_met" }], "node": "again" },
+    { "node": "hello" }
+  ],
   "nodes": {
-    "hello": { "speaker": "kiosk", "text": "Placeholder: the kiosk lady sells gossip and gum." }
+    "hello": {
+      "speaker": "kiosk",
+      "text": "Welcome to Kiki's Kiosk! I've lived in this box since 1998. We're common-law married.",
+      "effects": [{ "type": "setFlag", "flag": "kiosk_met" }],
+      "next": "hello2"
+    },
+    "hello2": {
+      "speaker": "maya",
+      "text": "Does the kiosk know?",
+      "next": "hello3"
+    },
+    "hello3": {
+      "speaker": "kiosk",
+      "text": "It creaks when I'm sad and rattles when I'm happy. Last night it rattled a LOT.",
+      "next": "menu"
+    },
+    "again": {
+      "speaker": "kiosk",
+      "text": "Maya! The kiosk missed you. It creaked all night. So did I.",
+      "next": "menu"
+    },
+    "menu": {
+      "speaker": "kiosk",
+      "text": "Coffee, chocolates, roses, wine. Gossip's free. Dignity's sold out.",
+      "choices": [
+        { "text": "Let me browse.", "next": "shop" },
+        {
+          "text": "Coffee on my tab?",
+          "next": "tab",
+          "if": [{ "type": "notFlag", "flag": "postwoman_letter_traded" }]
+        },
+        { "text": "Any gossip?", "next": "gossip_pam", "if": [{ "type": "notFlag", "flag": "postwoman_letter_traded" }] },
+        { "text": "Any gossip?", "next": "gossip_odette", "if": [{ "type": "flag", "flag": "postwoman_letter_traded" }] },
+        { "text": "Bye, Kiki.", "next": null }
+      ]
+    },
+    "shop": {
+      "speaker": "kiosk",
+      "text": "Everything's fresh. Except the wine. The wine is experienced.",
+      "effects": [{ "type": "openShop", "shop": "kiosk" }]
+    },
+    "tab": {
+      "speaker": "kiosk",
+      "text": "A tab? For those eyes? Fine. I'll take whatever's in your pockets, up to five.",
+      "effects": [{ "type": "addMoney", "amount": -5 }, { "type": "giveItem", "item": "coffee" }],
+      "next": "tab2"
+    },
+    "tab2": {
+      "speaker": "maya",
+      "text": "Kiki, you're a saint.",
+      "next": "tab3"
+    },
+    "tab3": {
+      "speaker": "kiosk",
+      "text": "I'm a Kiki. Saints don't sell wine this cheap."
+    },
+    "gossip_pam": {
+      "speaker": "kiosk",
+      "text": "Pam can't deliver a thing before her coffee. Half the harbor's love life is in her bag."
+    },
+    "gossip_odette": {
+      "speaker": "kiosk",
+      "text": "Odette bought six candles and a lace apron. Someone's getting ravished. Or a soufflé."
+    }
   }
 }

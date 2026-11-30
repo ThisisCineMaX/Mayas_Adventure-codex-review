@@ -1,0 +1,8 @@
+{
+  "id": "roses",
+  "name": "Red Roses",
+  "description": "A dozen roses. Thorns included at no extra charge, like most romance.",
+  "icon": "icon_placeholder",
+  "tint": "#D7263D",
+  "price": 15
+}

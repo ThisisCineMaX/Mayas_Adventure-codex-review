@@ -1,8 +1,10 @@
 {
   "id": "kiosk",
-  "name": "Kiosk Lady",
+  "name": "Kiosk Kiki",
   "role": "townsfolk",
   "sprite": "npc_placeholder",
   "tint": "#B07BD9",
-  "dialogue": "kiosk"
+  "dialogue": "kiosk",
+  "blip": 900,
+  "gifts": { "loved": ["cheap_wine"], "liked": ["roses"], "hated": ["chocolates"] }
 }

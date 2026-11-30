@@ -1,0 +1,8 @@
+{
+  "id": "chocolates",
+  "name": "Box of Chocolates",
+  "description": "Twelve pralines, one already bitten. Maya swears it came like that.",
+  "icon": "icon_placeholder",
+  "tint": "#8B4A2B",
+  "price": 12
+}

@@ -1,7 +1,93 @@
 {
   "id": "rival_chef",
-  "entries": [{ "node": "hello" }],
+  "entries": [
+    { "if": [{ "type": "flag", "flag": "rival_chef_truffle_traded" }], "node": "after" },
+    { "if": [{ "type": "flag", "flag": "rival_chef_met" }], "node": "again" },
+    { "node": "hello" }
+  ],
   "nodes": {
-    "hello": { "speaker": "rival_chef", "text": "Placeholder: the rival chef sneers at your camera." }
+    "hello": {
+      "speaker": "rival_chef",
+      "text": "Non. No photos. My face is a trade secret, like my truffle.",
+      "effects": [{ "type": "setFlag", "flag": "rival_chef_met" }],
+      "next": "hello2"
+    },
+    "hello2": {
+      "speaker": "maya",
+      "text": "Ah, the famous truffle. I hear it's bigger than the lighthouse.",
+      "next": "hello3"
+    },
+    "hello3": {
+      "speaker": "rival_chef",
+      "text": "His name is Gérard. Black, Périgord, firm. He sleeps under my pillow. Jealous?",
+      "next": "hello4"
+    },
+    "hello4": {
+      "speaker": "rival_chef",
+      "text": "Not for sale. I would sooner sell my own mother, and Maman is very expensive.",
+      "next": "hub"
+    },
+    "again": {
+      "speaker": "rival_chef",
+      "text": "You again. You smell of ambition and somebody else's bistro.",
+      "next": "hub"
+    },
+    "hub": {
+      "speaker": "rival_chef",
+      "text": "Speak quickly. My béchamel is jealous of everyone I talk to.",
+      "choices": [
+        { "text": "Give her the love letter.", "next": "trade", "if": [{ "type": "hasItem", "item": "love_letter" }] },
+        { "text": "What would you take for Gérard?", "next": "want" },
+        { "text": "Au revoir.", "next": null }
+      ]
+    },
+    "want": {
+      "speaker": "rival_chef",
+      "text": "Money? Pah. I want romance. Passion. Pages of it, in ink, with a little perfume.",
+      "next": "want2"
+    },
+    "want2": {
+      "speaker": "rival_chef",
+      "text": "Every morning I wait for the post. Every morning: bills. Where is my love, Port Peachy?"
+    },
+    "trade": {
+      "speaker": "maya",
+      "text": "Special delivery. \"To the hottest chef in the harbor.\" No name on it.",
+      "next": "trade2"
+    },
+    "trade2": {
+      "speaker": "rival_chef",
+      "text": "For ME? Obviously for me. Who else could it... oh. Oh my. \"Ravish.\" Three times.",
+      "effects": [
+        { "type": "takeItem", "item": "love_letter" },
+        { "type": "giveItem", "item": "truffle" },
+        { "type": "setFlag", "flag": "rival_chef_truffle_traded" },
+        { "type": "addHearts", "npc": "rival_chef", "amount": 1 }
+      ],
+      "next": "trade3"
+    },
+    "trade3": {
+      "speaker": "rival_chef",
+      "text": "Take Gérard. Be gentle with him. He has never been photographed naked.",
+      "next": "trade4"
+    },
+    "trade4": {
+      "speaker": "maya",
+      "text": "Relax. He'll be the second most edible thing in the picture."
+    },
+    "after": {
+      "speaker": "rival_chef",
+      "text": "I have read the letter forty times. I have written back forty-one.",
+      "next": "after2"
+    },
+    "after2": {
+      "speaker": "maya",
+      "text": "Any idea who sent it?",
+      "next": "after3"
+    },
+    "after3": {
+      "speaker": "rival_chef",
+      "text": "It calls me \"my saucy one\". I have suspicions. All of them flattering."
+    }
   }
 }

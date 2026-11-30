@@ -2,7 +2,13 @@
   "id": "samantha",
   "entries": [
     { "if": [{ "type": "questDone", "quest": "samantha_hot_buns" }], "node": "after" },
-    { "if": [{ "type": "flag", "flag": "samantha_agreed" }], "node": "ready" },
+    {
+      "if": [{ "type": "flag", "flag": "samantha_got_truffle" }, { "type": "hearts", "npc": "samantha", "min": 1 }],
+      "node": "ready"
+    },
+    { "if": [{ "type": "flag", "flag": "samantha_got_truffle" }], "node": "sulk" },
+    { "if": [{ "type": "questActive", "quest": "samantha_hot_buns" }, { "type": "hasItem", "item": "truffle" }], "node": "smell" },
+    { "if": [{ "type": "questActive", "quest": "samantha_hot_buns" }], "node": "wait" },
     { "node": "hello" }
   ],
   "nodes": {
@@ -19,38 +25,118 @@
     "hello3": {
       "speaker": "samantha",
       "text": "From the heat of ME. I posed in nothing but an apron. He went down like a soufflé.",
+      "effects": [{ "type": "startQuest", "quest": "samantha_hot_buns" }],
       "next": "pitch"
     },
     "pitch": {
       "speaker": "maya",
       "text": "I've shot a countess in a bathtub of beans. I don't faint.",
       "choices": [
-        { "text": "Apron only? I'm in.", "next": "yes", "if": [{ "type": "notFlag", "flag": "samantha_agreed" }] },
+        { "text": "Apron only? I'm in.", "next": "yes" },
         { "text": "Keep the oven mitts on.", "next": "bye" }
       ]
     },
     "yes": {
       "speaker": "samantha",
       "text": "Darling, the apron is negotiable. The baguette stays. It's load-bearing.",
+      "next": "terms"
+    },
+    "terms": {
+      "speaker": "samantha",
+      "text": "One condition: Odette's black truffle in the shot. Right between my buns.",
+      "next": "terms2"
+    },
+    "terms2": {
+      "speaker": "samantha",
+      "text": "That snob from Le Snob won't sell it. Not to me, not to anyone. Not for any money.",
+      "next": "terms3"
+    },
+    "terms3": {
+      "speaker": "maya",
+      "text": "Nobody sells to me either. I get things anyway. Legally. Charmingly. Wait here.",
+      "next": "terms4"
+    },
+    "terms4": {
+      "speaker": "samantha",
+      "text": "Wait? I'll marinate. Bring me that truffle and I'm all yours. Lens-wise."
+    },
+    "bye": {
+      "speaker": "samantha",
+      "text": "Coward. Bring me Odette's truffle when you grow a spine. I'll be here. Marinating."
+    },
+    "wait": {
+      "speaker": "samantha",
+      "text": "No truffle, no cover. I've rubbed myself in olive oil twice out of pure stress.",
+      "next": "wait2"
+    },
+    "wait2": {
+      "speaker": "maya",
+      "text": "Hold that glisten. The truffle and I are getting acquainted."
+    },
+    "smell": {
+      "speaker": "samantha",
+      "text": "Is that a truffle in your pocket, or are you just happy to see me?",
+      "choices": [
+        { "text": "Both. Here's your truffle.", "next": "give", "if": [{ "type": "hasItem", "item": "truffle" }] },
+        { "text": "Just happy.", "next": "tease" }
+      ]
+    },
+    "tease": {
+      "speaker": "samantha",
+      "text": "Tease. I can SMELL it, Maya. My nostrils are flaring indecently."
+    },
+    "give": {
+      "speaker": "maya",
+      "text": "One black truffle. Odette says nothing. She's too busy blushing at a letter.",
+      "next": "give2"
+    },
+    "give2": {
+      "speaker": "samantha",
+      "text": "You beautiful menace! I'd kiss you, but I'm saving these lips for the lens.",
       "effects": [
-        { "type": "setFlag", "flag": "samantha_agreed" },
-        { "type": "startQuest", "quest": "samantha_hot_buns" }
+        { "type": "takeItem", "item": "truffle" },
+        { "type": "setFlag", "flag": "samantha_got_truffle" },
+        { "type": "addHearts", "npc": "samantha", "amount": 1 }
       ],
-      "next": "go"
+      "next": "give3"
+    },
+    "give3": {
+      "speaker": "samantha",
+      "text": "Apron, baguette, truffle, me. Shoot now, before I lose my nerve? I won't.",
+      "choices": [
+        { "text": "Let's shoot.", "next": "go", "if": [{ "type": "hearts", "npc": "samantha", "min": 1 }] },
+        { "text": "Give me a minute.", "next": "later" }
+      ]
     },
     "go": {
       "speaker": "samantha",
       "text": "Yes, I want this. Make me look edible!",
       "effects": [{ "type": "startShoot", "shoot": "samantha_hot_buns" }]
     },
-    "bye": {
+    "later": {
       "speaker": "samantha",
-      "text": "Coward. I'll be here. Marinating."
+      "text": "Take your time. I'll be here. Glistening at a medium heat."
     },
     "ready": {
       "speaker": "samantha",
       "text": "I'm oiled, I'm basted, I'm ready. Shoot me before I caramelize!",
-      "effects": [{ "type": "startShoot", "shoot": "samantha_hot_buns" }]
+      "choices": [
+        { "text": "Let's shoot.", "next": "go" },
+        { "text": "Just checking in.", "next": "checkin" }
+      ]
+    },
+    "checkin": {
+      "speaker": "samantha",
+      "text": "Checking in, checking me out. In this bistro it's the same thing."
+    },
+    "sulk": {
+      "speaker": "samantha",
+      "text": "After that gift? I'm too offended to pose. Woo me again, camera girl.",
+      "next": "sulk2"
+    },
+    "sulk2": {
+      "speaker": "maya",
+      "text": "Noted. Something sweeter next time. Like me, but in a box."
     },
     "after": {
       "speaker": "samantha",

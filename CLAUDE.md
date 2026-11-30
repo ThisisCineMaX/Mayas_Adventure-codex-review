@@ -37,7 +37,7 @@ content/  ←  data/      Zod schemas, loading, cross-checks  ←  JSON content 
 3. **Scenes are glue.** A scene reads input, asks a system what happens, and draws the result. If you are writing an `if` about game rules inside a scene, it belongs in a system.
 4. **One state object.** `GameState` (`src/systems/state.ts`) holds everything that would go in a save file: flags, quest progress, best shoot results. It is plain JSON-serializable data. Scenes get it from `src/game/session.ts`; systems get it as an argument.
 
-**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content and the map, show errors on screen) → `Title` (title screen; the 18+ gate is remembered in localStorage `maya.adult` via `src/game/ageFlag.ts`) → `Cutscene` (`intro`, until the `intro_done` flag is set) → `Town` (top-down map) with `UI` on top (dialogue box, money HUD, album hint). From Town: `PhotoShoot` (Town and UI sleep; it ends in the developing-polaroid reveal) and `Album` (Tab while walking; Town pauses). Later: Interior, Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts` (`DialogueOpen`, `DialogueClosed`, `ShootFinished`, `AlbumClosed`).
+**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content and the map, show errors on screen) → `Title` (title screen; the 18+ gate is remembered in localStorage `maya.adult` via `src/game/ageFlag.ts`) → `Cutscene` (`intro`, until the `intro_done` flag is set) → `Town` (top-down map) with `UI` on top (dialogue box, money HUD, album hint). From Town: `PhotoShoot` (Town and UI sleep; it ends in the developing-polaroid reveal) and `Album` (Tab while walking; Town pauses). Later: Interior, Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts` (`DialogueOpen`, `DialogueClosed`, `ShootFinished`, `AlbumClosed`, `SoundToggled`). `Toast` is an always-on overlay launched by Boot (sound on/off). Boot also requires the content ids scenes hard-code (cutscene `intro`, image `bg_pier_placeholder`).
 
 ## Folder structure
 
@@ -48,7 +48,9 @@ public/assets/          Files Phaser loads at runtime, served as-is
   sprites/              Character sheets (PNG); layouts described in src/data/sprites/
   tilesets/             Tileset PNGs (one art pack only, never mix pixel sizes)
   maps/                 Tiled maps, JSON export, tilesets embedded
-  backgrounds/          Photo shoot sets
+  backgrounds/          Photo shoot sets and cutscene rooms
+  portraits/            64×64 dialogue portraits (Codex)
+  reveals/              240×180 polaroid photo contents per star tier (Codex)
 scripts/                Node scripts run with tsx (placeholder art, map generation)
 src/
   main.ts               Phaser game config and scene list
@@ -187,7 +189,8 @@ A quest starts through a `startQuest` effect. After every state change the quest
     "box": { "w": 72, "h": 168 },
     "focus": { "x": 36, "y": 30 },
     "path": [{ "x": 200, "y": 300 }, { "x": 440, "y": 312 }, { "x": 320, "y": 290 }],
-    "speed": 40
+    "speed": 40,
+    "prop": { "color": "#D9A25B", "stroke": "#8B5E3C", "w": 90, "h": 14, "yFrac": 0.56, "angle": -8, "fidget": { "state": "fidget", "px": 2 } }
   },
   "poses": [
     { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [600, 900], "weight": 2, "moves": false },
@@ -254,7 +257,7 @@ Speakers that are not NPC files. Must contain `maya` and `glorp`. `portrait` is 
 { "shutter": { "wave": "noise", "freq": [1, 1], "durationMs": 90, "volume": 0.35 } }
 ```
 
-All sound is synthesized (`src/audio/sfx.ts`), no audio files. `wave` is `sine|square|triangle|sawtooth|noise`; `freq` is `[startHz, endHz]` (a linear sweep; ignored for noise); `volume` 0–1. Required names: `shutter`, `flash`, `star`, `cash`, `select`, `confirm`, `deny`, `develop`, `blip`. `blip` supplies wave, length and volume of dialogue text blips; the pitch comes from the speaker's `blip` Hz. Use `getSfx().play(name)`. Sound starts after the first key press (browser rule); M in town mutes (saved in localStorage `maya.muted`).
+All sound is synthesized (`src/audio/sfx.ts`), no audio files. `wave` is `sine|square|triangle|sawtooth|noise`; `freq` is `[startHz, endHz]` (a linear sweep; ignored for noise); `volume` 0–1. Required names: `shutter`, `flash`, `star`, `cash`, `select`, `confirm`, `deny`, `develop`, `blip`. `blip` supplies wave, length and volume of dialogue text blips; the pitch comes from the speaker's `blip` Hz. Use `getSfx().play(name)`. Sound starts after the first key press (browser rule). M mutes/unmutes in every scene (handled in `initSfx`, saved in localStorage `maya.muted`) and the always-on `Toast` scene shows `ui.sound.on`/`off`.
 
 ### UI text: `src/data/ui.json`
 
@@ -280,7 +283,7 @@ Strict object of strings: `title`, `ageGate`, `shoot`, `town`, `album`, `errors`
 }
 ```
 
-Animations are named `<action>-<down|up|left|right>`. `body` is the collision box at the feet, relative to the frame. Swapping in the artist's sheet means a new PNG plus new frame numbers here, no code change.
+Animations are named `<action>-<down|up|left|right>` (action may contain digits and `_`). `body` is the collision box at the feet, relative to the frame. `feetY` (optional) is the pixel row of the soles from the frame top (default `frameHeight - 2`); the photo shoot stands the subject on its path point with it. In a photo shoot, a sprite's `<pose state>-down` animation (e.g. `pose-down`, `sneeze-down`) plays during that pose; `idle-down` plays during wind-ups or when it's missing. Swapping in the artist's sheet means a new PNG plus new frame numbers here, no code change.
 
 In town, WASD or the arrow keys move Maya. C raises or lowers her camera, including mid-stride. Her camera poses use `hold` while standing and `carry` while walking, with the same frame order and timing as `idle` and `walk`.
 
@@ -302,13 +305,18 @@ Spritesheet frame sizes come from the sprite layout file that names the texture.
 ```json
 {
   "player": { "walkSpeed": 90 },
-  "interact": { "range": 28 },
+  "interact": { "range": 28, "cooldownMs": 150 },
   "dialogue": { "charsPerSecond": 45 },
-  "shoot": { "flashMs": 120, "reviewHoldMs": 900, "developMs": 2600, "shakeCut": 0.15 }
+  "shoot": { "flashMs": 120, "reviewHoldMs": 900, "developMs": 2600, "shakeCut": 0.15, "hurryScale": 4, "leaveGraceMs": 400 },
+  "reveal": {
+    "slideMs": 560, "popHoldMs": 450, "restMs": 420, "starsBeforeMs": 260, "starStaggerMs": 280,
+    "portraitSlideMs": 320, "payBeforeMs": 260, "payCountMs": 900, "hintBeforeMs": 350, "hintBlinkMs": 520
+  },
+  "hud": { "moneyCountMs": 600, "moneyBumpMs": 260, "toastMs": 1100 }
 }
 ```
 
-Speeds are px/s, times are ms, `range` is px between feet. `developMs` is how long the reveal polaroid takes to develop untouched; each Space shake cuts `shakeCut` (a share) of the remaining time. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
+Speeds are px/s, times are ms, `range` is px between feet. `interact.cooldownMs`: after a dialogue closes or Town wakes, interact is ignored this long. `developMs` is how long the reveal polaroid takes to develop untouched; each Space shake cuts `shakeCut` (a share) of the remaining time. During the reveal's presentation, Space/Esc runs it `hurryScale` times faster; once it's done, presses are ignored for `leaveGraceMs` so mashing can't skip reading the pay. `reveal.*` paces the reveal (polaroid slide, pop hold, move to rest, stars, reviewer slide-in, pay count, back-to-town hint); `hud.*` paces the money count-up, its bump and the sound toast. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
 
 ### Maps (Tiled)
 
@@ -322,7 +330,7 @@ Speeds are px/s, times are ms, `range` is px between feet. `developMs` is how lo
 - Named exports. One class or one cohesive group of functions per file. Files under ~200 lines; split when they grow.
 - Pure functions in `systems/` take what they need as arguments: no globals, no `Date.now()`, no `Math.random()`. Time and RNG are passed in.
 - Write the test first for anything in `systems/` or `content/`. Scenes are checked by running the game.
-- Tuning numbers (speeds, thresholds, durations) belong in data files, not as constants in scenes.
+- Feel numbers (speeds, thresholds, durations, pacing) belong in data files, not as constants in scenes. Pixel layout, colours and font sizes stay in code.
 - Player-facing text lives in data files, English only for release #1.
 
 ## Tone and cast

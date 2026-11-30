@@ -62,3 +62,44 @@ Promising, but not yet. The structure works: framing and timing are both visible
 1. **Telegraph every pose.** Give each pose a short wind-up cue ("\*inhales\*" before SMOLDER, "\*nose twitches\*" before ACHOO) that is data in `poses`. Timing becomes reading and predicting her, not reflex, and missed shots feel earned.
 2. **Make framing keep moving.** Let her walk and turn during more poses. Add per-pose "dream framing" (e.g. a side pose wants lead room, a close-up pose wants the tightest zoom), so the right frame changes through the shoot.
 3. **Add bonus details and pressure.** Add a photobombing seagull or pigeon worth a bonus (already in the concept), a pose that only happens once per shoot, and a reason not to burn shots early: fewer shots, or Mr. Glorp paying more for a first-shot 3★.
+
+---
+
+# Phase A, "The Hook" (Nov 30, 2026)
+
+Automated play only (a headless browser running the real game), so this checks that everything works, not whether it's fun. That part is Max and friends.
+
+## The loop a new player now gets
+
+1. **Title:** name, tagline ("A tasteful study of the human body. Allegedly."), Maya standing big in the corner.
+2. **Age gate:** 18+ question; "No" shows a Glorp joke and stops there; "Yes" is remembered.
+3. **Intro:** Maya's flat, an eviction notice, Mr. Glorp knocks and hires her ("Yes is the whole science"). 15 lines, can be mashed through, never replays once seen.
+4. **Town:** money and "Tab: album" in the corner; walk to Samantha.
+5. **Shoot:** Samantha now telegraphs her poses ("*licks lips*" before ♥ SMOLDER ♥, "*nose twitches*" before ACHOO!).
+6. **Reveal:** the polaroid slides up white and develops over 2.6 s; mashing Space shakes it and speeds it up; stars pop, Glorp types his review, the pay counts up. Mashing during that part now fast-forwards it (×4) instead of feeling frozen.
+7. **Album (Tab):** Samantha's page fills with the photo; the Countess and Coach Dana are silhouettes with teasers.
+8. **Sound everywhere:** shutter, stars, cash register, blips at each speaker's own pitch; M mutes in any scene with a "Sound on/off" toast.
+
+## Numbers from the runs
+
+| Moment | Time |
+| --- | --- |
+| Reveal: polaroid slides in | 0.36 s |
+| Develop untouched / mashing | 2.6 s / ~1.2 s |
+| Stars → review → pay, untouched / mashing | ~5.0 s / ~1.35 s |
+| Full new-player run (title → album) | no errors, 3★ paid $200 once, quest done |
+
+## What to watch when friends play
+
+- **Does the intro land?** It's the first joke anyone hears. Is it funny, or is it a wall of text before the game starts?
+- **Do people read the wind-up cues** and wait for SMOLDER, or just mash the shutter?
+- **The reveal:** do they shake the polaroid without being told twice? Do they want to see the next tier (the reason to retake)?
+- **Album:** do the locked pages make anyone ask "how do I get the Countess?" Right now the answer is "you can't yet" (Phase B).
+- **Heat level:** the writing is cheeky, not filthy. Note any line that should go further. That's the tone pass Max reserved.
+- **Sound:** blips too loud or annoying? Shutter satisfying? (Nobody has heard it yet; the test browser has no ears.)
+
+## Known gaps (on purpose, for later phases)
+
+- No save: a reload restarts the game and replays the intro.
+- Only Samantha can be shot; the Countess and Coach Dana are album teasers.
+- Placeholder art for Samantha, Glorp, portraits, the photos and the town tiles (Codex and the itch.io tileset pack replace them).

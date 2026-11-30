@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { buildContent, loadContent, type ContentDb } from '../content/registry';
+import { validRaw } from '../content/testFixtures';
+import { DialogueRunner } from './dialogue';
+import { createState, type GameState } from './state';
+
+const db: ContentDb = loadContent();
+let state: GameState;
+
+function samantha(): DialogueRunner {
+  return new DialogueRunner(db.dialogues.get('samantha')!, state, db);
+}
+
+beforeEach(() => {
+  state = createState();
+});
+
+describe('DialogueRunner', () => {
+  it('starts at hello for a stranger', () => {
+    const view = samantha().start();
+    expect(view.speakerId).toBe('samantha');
+    expect(view.speaker).toBe('Chef Samantha');
+    expect(view.text.startsWith('Camera girl!')).toBe(true);
+    expect(view.choices).toEqual([]);
+  });
+
+  it('walks hello → hello2 → hello3 → pitch with two choices', () => {
+    const r = samantha();
+    r.start();
+    expect(r.advance()?.speaker).toBe('Maya');
+    expect(r.advance()?.text).toContain('soufflé');
+    const pitch = r.advance();
+    expect(pitch?.text).toContain('bathtub of beans');
+    expect(pitch?.choices.map((c) => c.text)).toEqual(["Apron only? I'm in.", 'Keep the oven mitts on.']);
+  });
+
+  it(`choosing "Apron only? I'm in." sets samantha_agreed, starts the quest, then ends with pendingShoot`, () => {
+    const r = samantha();
+    r.start();
+    r.advance();
+    r.advance();
+    const pitch = r.advance()!;
+    const yes = r.advance(pitch.choices[0]!.index);
+    expect(yes?.text).toContain('load-bearing');
+    expect(state.flags['samantha_agreed']).toBe(true);
+    expect(state.quests['samantha_hot_buns']).toEqual({ step: 0, done: false });
+    expect(r.pendingShoot).toBeNull();
+    const go = r.advance();
+    expect(go?.text).toContain('Make me look edible!');
+    expect(r.pendingShoot).toBe('samantha_hot_buns');
+    expect(r.advance()).toBeNull();
+    expect(r.ended).toBe(true);
+  });
+
+  it('starts at ready once samantha_agreed is set', () => {
+    state.flags['samantha_agreed'] = true;
+    const view = samantha().start();
+    expect(view.text).toContain('caramelize');
+  });
+
+  it('starts at after once the quest is done', () => {
+    state.flags['samantha_agreed'] = true;
+    state.quests['samantha_hot_buns'] = { step: 0, done: true };
+    expect(samantha().start().text).toContain('million copies');
+  });
+
+  it('hides a choice whose condition fails', () => {
+    const fixture = buildContent(validRaw());
+    state.flags['agreed'] = true;
+    const r = new DialogueRunner(fixture.dialogues.get('sam')!, state, fixture);
+    r.start();
+    const pitch = r.advance()!;
+    expect(pitch.choices).toEqual([{ index: 1, text: 'No' }]);
+  });
+
+  it('choice with next null ends the dialogue', () => {
+    state.quests['samantha_hot_buns'] = { step: 0, done: true };
+    const r = samantha();
+    r.start();
+    const after2 = r.advance()!;
+    const fame = after2.choices.find((c) => c.text === 'Enjoy the fame.')!;
+    expect(r.advance(fame.index)).toBeNull();
+    expect(r.ended).toBe(true);
+    expect(r.pendingShoot).toBeNull();
+  });
+
+  it('a line with no next and no choices ends on the next advance', () => {
+    const r = samantha();
+    r.start();
+    r.advance();
+    r.advance();
+    const pitch = r.advance()!;
+    expect(r.advance(pitch.choices[1]!.index)?.text).toContain('Marinating');
+    expect(r.advance()).toBeNull();
+  });
+
+  it('advance() after the end returns null and changes nothing', () => {
+    state.quests['samantha_hot_buns'] = { step: 0, done: true };
+    const r = samantha();
+    r.start();
+    r.advance(r.advance()!.choices[1]!.index);
+    const before = structuredClone(state);
+    expect(r.advance()).toBeNull();
+    expect(r.advance(0)).toBeNull();
+    expect(state).toEqual(before);
+  });
+
+  it('advance() with a hidden or out-of-range choice index throws RangeError', () => {
+    const fixture = buildContent(validRaw());
+    state.flags['agreed'] = true;
+    const r = new DialogueRunner(fixture.dialogues.get('sam')!, state, fixture);
+    r.start();
+    r.advance();
+    expect(() => r.advance(0)).toThrow(RangeError); // hidden
+    expect(() => r.advance(5)).toThrow(RangeError); // out of range
+    expect(() => r.advance()).toThrow(RangeError); // missing
+  });
+});

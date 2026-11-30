@@ -1,20 +1,62 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_WIDTH } from '../config';
+import { ContentError, loadContent, type ContentDb } from '../content/registry';
+import { findReferenceErrors } from '../content/validate';
+import { registerAnimations } from '../entities/animations';
+import { initSession } from '../game/session';
 
-/** Loads assets and validates content, then starts the first scene. */
+/** Validates content, loads every asset in assets.json, then starts the town. Shows content errors on screen. */
 export class BootScene extends Phaser.Scene {
+  private db: ContentDb | null = null;
+  private errors: string[] = [];
+
   constructor() {
     super('Boot');
   }
 
+  preload(): void {
+    try {
+      this.db = loadContent();
+      this.errors = findReferenceErrors(this.db);
+    } catch (e) {
+      this.errors = e instanceof ContentError ? e.errors : [String(e)];
+    }
+    if (!this.db || this.errors.length > 0) return;
+
+    const { assets, sprites } = this.db;
+    for (const [key, path] of Object.entries(assets.images)) this.load.image(key, path);
+    for (const [key, path] of Object.entries(assets.tilesets)) this.load.image(key, path);
+    for (const [key, path] of Object.entries(assets.tilemaps)) this.load.tilemapTiledJSON(key, path);
+    for (const [key, path] of Object.entries(assets.spritesheets)) {
+      const layout = [...sprites.values()].find((s) => s.texture === key);
+      if (!layout) {
+        this.errors.push(`assets.json: spritesheet "${key}" is not used by any sprite in src/data/sprites/`);
+        continue;
+      }
+      this.load.spritesheet(key, path, { frameWidth: layout.frameWidth, frameHeight: layout.frameHeight });
+    }
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      this.errors.push(`could not load ${file.key} from public/${String(file.url)}`);
+    });
+  }
+
   create(): void {
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, "Maya's Adventuretrip\nprototype setup OK", {
-        fontFamily: 'monospace',
-        fontSize: '16px',
-        color: '#F4ECD8',
-        align: 'center',
-      })
-      .setOrigin(0.5);
+    if (!this.db || this.errors.length > 0) {
+      this.showErrors();
+      return;
+    }
+    for (const sprite of this.db.sprites.values()) registerAnimations(this, sprite);
+    initSession(this.db);
+    this.scene.start('Town');
+  }
+
+  private showErrors(): void {
+    console.error('Content errors:\n' + this.errors.join('\n'));
+    this.add.text(8, 8, ['CONTENT ERRORS — fix these files in src/data/:', '', ...this.errors].join('\n'), {
+      fontFamily: 'monospace',
+      fontSize: '10px',
+      color: '#FF6B6B',
+      wordWrap: { width: GAME_WIDTH - 16 },
+    });
   }
 }

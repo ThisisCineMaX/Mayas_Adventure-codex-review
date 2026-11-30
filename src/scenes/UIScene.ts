@@ -39,6 +39,9 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 4,
       })
       .setOrigin(1, 0);
+    this.add
+      .text(MONEY.x, MONEY.y + 24, db.ui.town.albumHint, { fontFamily: 'monospace', fontSize: '10px', color: '#D8D2C0', stroke: '#1A1A1F', strokeThickness: 3 })
+      .setOrigin(1, 0);
     this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip, {
       portraitFor: (id) => speakerInfo(db, id).portrait,
     });

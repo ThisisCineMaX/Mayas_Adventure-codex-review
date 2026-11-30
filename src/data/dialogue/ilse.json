@@ -1,0 +1,20 @@
+{
+  "id": "ilse",
+  "entries": [{ "node": "hello" }],
+  "nodes": {
+    "hello": {
+      "speaker": "ilse",
+      "text": "I pose only atop the lighthouse, at sunset, in fog. Art requires inconvenience.",
+      "next": "reply"
+    },
+    "reply": {
+      "speaker": "maya",
+      "text": "Fog, height, and your title? Countess, you're a three-star hazard. Count me in.",
+      "next": "end"
+    },
+    "end": {
+      "speaker": "ilse",
+      "text": "Come back when the sky turns the color of expensive wine."
+    }
+  }
+}

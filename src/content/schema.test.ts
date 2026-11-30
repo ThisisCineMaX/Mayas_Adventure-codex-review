@@ -27,6 +27,15 @@ describe('buildContent', () => {
     expect(db.tuning.player.walkSpeed).toBe(90);
   });
 
+  it('accepts an NPC album entry and rejects a malformed one', () => {
+    const ok = validRaw();
+    (ok.npcs as Loose)['npcs/sam.json'].album = { order: 1, teaser: 'Allegedly.' };
+    expect(buildContent(ok).npcs.get('sam')?.album?.order).toBe(1);
+    const bad = validRaw();
+    (bad.npcs as Loose)['npcs/sam.json'].album = { order: 1.5, teaser: 'x' };
+    expect(errorsOf(bad).join('\n')).toContain('npcs/sam.json');
+  });
+
   it('rejects a dialogue node with both next and choices', () => {
     const raw = validRaw();
     dlg(raw).nodes.pitch.next = 'hello';

@@ -3,6 +3,7 @@ export const GameEvents = {
   DialogueOpen: 'dialogue:open',
   DialogueClosed: 'dialogue:closed',
   ShootFinished: 'shoot:finished',
+  AlbumClosed: 'album:closed',
 } as const;
 
 export type DialogueOpen = { npcId: string };

@@ -1,0 +1,20 @@
+{
+  "id": "dana",
+  "entries": [{ "node": "hello" }],
+  "nodes": {
+    "hello": {
+      "speaker": "dana",
+      "text": "Beat my rooftop parkour time and I'll pose for you. Nobody has. Ever.",
+      "next": "reply"
+    },
+    "reply": {
+      "speaker": "maya",
+      "text": "I once ran for a bus I'd already missed. I'm basically an athlete.",
+      "next": "end"
+    },
+    "end": {
+      "speaker": "dana",
+      "text": "Stretch first. The roof doesn't accept apologies."
+    }
+  }
+}

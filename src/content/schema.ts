@@ -43,6 +43,8 @@ export const NpcSchema = z.strictObject({
   dialogue: Id,
   portrait: Id.optional(),
   blip: Blip.optional(),
+  /** Album-only targets and shoot targets get a page: `order` sorts pages, `teaser` shows while locked. */
+  album: z.strictObject({ order: z.number().int(), teaser: Text }).optional(),
 });
 export type Npc = z.infer<typeof NpcSchema>;
 

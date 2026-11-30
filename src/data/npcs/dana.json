@@ -1,0 +1,9 @@
+{
+  "id": "dana",
+  "name": "Coach Dana Brooks",
+  "role": "target",
+  "sprite": "npc_placeholder",
+  "tint": "#6FC3A8",
+  "dialogue": "dana",
+  "album": { "order": 3, "teaser": "Will pose for anyone who beats her rooftop time. Nobody has." }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "ilse",
+  "name": "Countess Ilse von Stramm",
+  "role": "target",
+  "sprite": "npc_placeholder",
+  "tint": "#9B7FD4",
+  "dialogue": "ilse",
+  "album": { "order": 2, "teaser": "Poses only on the lighthouse. At sunset. In fog. Allegedly." }
+}

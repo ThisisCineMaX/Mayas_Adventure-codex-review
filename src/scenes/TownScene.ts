@@ -61,16 +61,19 @@ export class TownScene extends Phaser.Scene {
     const { widthInPixels: w, heightInPixels: h } = this.map;
     this.physics.world.setBounds(0, 0, w, h);
     this.cameras.main.setBounds(0, 0, w, h).startFollow(this.player, true).setRoundPixels(true);
-    this.input.keyboard!.addCapture('SPACE,E,C');
-    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'M']);
+    this.input.keyboard!.addCapture('SPACE,E,C,TAB');
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'M', 'TAB']);
 
     const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
     const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
+    const onAlbumClosed = () => this.onShootFinished();
     this.game.events.on(GameEvents.DialogueClosed, onClosed);
     this.game.events.on(GameEvents.ShootFinished, onShootFinished);
+    this.game.events.on(GameEvents.AlbumClosed, onAlbumClosed);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(GameEvents.DialogueClosed, onClosed);
       this.game.events.off(GameEvents.ShootFinished, onShootFinished);
+      this.game.events.off(GameEvents.AlbumClosed, onAlbumClosed);
     });
   }
 
@@ -79,6 +82,7 @@ export class TownScene extends Phaser.Scene {
     const pressed = this.presses.consumeAny('SPACE', 'E');
     if (this.presses.consume('M')) getSfx().toggleMute();
     if (this.presses.consume('C') && !this.talking) this.player.toggleCamera();
+    if (this.presses.consume('TAB') && !this.talking) return this.openAlbum();
     const target = this.talking ? null : this.interactTarget();
     for (const npc of this.npcs) npc.showPrompt(npc.npcId === target);
     if (!pressed || !target || time < this.interactBlockedUntil) return;
@@ -110,9 +114,19 @@ export class TownScene extends Phaser.Scene {
     this.scene.launch('PhotoShoot', { shootId: pendingShoot });
   }
 
+  /** Tab while walking freely: pause Town, hide the HUD, show the album. AlbumClosed brings everything back. */
+  private openAlbum(): void {
+    this.player.setFrozen(true);
+    this.scene.sleep('UI');
+    this.scene.pause();
+    this.scene.launch('Album');
+  }
+
+  /** Back from a shoot or the album: wake everything and swallow stray presses. */
   private onShootFinished(): void {
     this.presses.clear();
-    this.scene.wake();
+    if (this.scene.isPaused()) this.scene.resume();
+    else this.scene.wake();
     this.scene.wake('UI');
     this.player.setFrozen(false);
     this.interactBlockedUntil = this.time.now + INTERACT_COOLDOWN_MS;

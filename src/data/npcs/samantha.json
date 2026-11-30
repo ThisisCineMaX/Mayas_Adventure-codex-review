@@ -6,5 +6,6 @@
   "tint": "#E8A0BF",
   "dialogue": "samantha",
   "portrait": "portrait_samantha",
-  "blip": 700
+  "blip": 700,
+  "album": { "order": 1, "teaser": "Runs the fish stall. Allegedly cooks." }
 }

@@ -158,7 +158,7 @@ export class DialogueBox {
   }
 
   private close(): void {
-    const payload: DialogueClosed = { pendingShoot: this.runner?.pendingShoot ?? null };
+    const payload: DialogueClosed = { pendingShoot: this.runner?.pendingShoot ?? null, pendingShop: this.runner?.pendingShop ?? null };
     this.runner = null;
     this.view = null;
     this.clearChoices();

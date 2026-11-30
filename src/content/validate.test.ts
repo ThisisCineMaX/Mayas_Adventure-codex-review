@@ -218,4 +218,14 @@ describe('hook data references', () => {
       'shoot s: prop fidget state "wiggle" is not one of its poses',
     );
   });
+
+  it('flags shop stock with a missing item or no price, and openShop naming a missing shop', () => {
+    const shops = (raw: RawContent) => raw.shops as Loose;
+    expectOne(refErrors((r) => { shops(r)['shops/kiosk.json'].stock = [{ item: 'ghost' }]; }), 'missing item "ghost"');
+    expectOne(refErrors((r) => { shops(r)['shops/kiosk.json'].stock = [{ item: 'truffle' }]; }), 'has no price');
+    expectOne(
+      refErrors((r) => { dlg(r).nodes.hello.effects = [{ type: 'openShop', shop: 'nope_shop' }]; }),
+      'nope_shop',
+    );
+  });
 });

@@ -5,14 +5,15 @@ import { isBetterShot } from './shoot/scoring';
 import { applyStateEffect, type GameState, type Stars } from './state';
 
 /** Things an effect asks the game to do beyond changing state. */
-export type EffectRequests = { startShoot: string | null };
+export type EffectRequests = { startShoot: string | null; openShop: string | null };
 
 /** Applies effects to the state, updates quests, and returns any requests (e.g. open a shoot). */
 export function applyEffects(state: GameState, effects: Effect[] | undefined, db: ContentDb): EffectRequests {
-  const requests: EffectRequests = { startShoot: null };
+  const requests: EffectRequests = { startShoot: null, openShop: null };
   for (const effect of effects ?? []) {
     applyStateEffect(state, effect, db);
     if (effect.type === 'startShoot') requests.startShoot = effect.shoot;
+    if (effect.type === 'openShop') requests.openShop = effect.shop;
   }
   updateQuests(state, db);
   return requests;

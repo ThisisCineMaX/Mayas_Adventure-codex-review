@@ -17,6 +17,7 @@ export class DialogueRunner {
   private node: DialogueNode | null = null;
   private visibleChoices: DialogueView['choices'] = [];
   private _pendingShoot: string | null = null;
+  private _pendingShop: string | null = null;
   private _ended = false;
 
   constructor(
@@ -28,6 +29,11 @@ export class DialogueRunner {
   /** A shoot one of the shown lines asked for. The dialogue ends on the next advance(). */
   get pendingShoot(): string | null {
     return this._pendingShoot;
+  }
+
+  /** A shop one of the shown lines asked for. The dialogue ends on the next advance(). */
+  get pendingShop(): string | null {
+    return this._pendingShop;
   }
 
   get ended(): boolean {
@@ -43,7 +49,7 @@ export class DialogueRunner {
   /** Moves past the current line. Pass the chosen `index` when the line has choices. Null = ended. */
   advance(choiceIndex?: number): DialogueView | null {
     if (this._ended || !this.node) return null;
-    if (this._pendingShoot !== null) return this.end();
+    if (this._pendingShoot !== null || this._pendingShop !== null) return this.end();
 
     if (this.visibleChoices.length > 0) {
       if (choiceIndex === undefined || !this.visibleChoices.some((c) => c.index === choiceIndex)) {
@@ -62,6 +68,7 @@ export class DialogueRunner {
     this.node = node;
     const requests = applyEffects(this.state, node.effects, this.db);
     if (requests.startShoot !== null) this._pendingShoot = requests.startShoot;
+    if (requests.openShop !== null) this._pendingShop = requests.openShop;
     this.visibleChoices = (node.choices ?? [])
       .map((choice, index) => ({ choice, index }))
       .filter(({ choice }) => checkAll(this.state, choice.if, this.db))

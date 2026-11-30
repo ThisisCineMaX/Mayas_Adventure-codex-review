@@ -9,6 +9,6 @@ export const GameEvents = {
 } as const;
 
 export type DialogueOpen = { npcId: string };
-export type DialogueClosed = { pendingShoot: string | null };
+export type DialogueClosed = { pendingShoot: string | null; pendingShop: string | null };
 export type ShootFinished = { shootId: string };
 export type SoundToggled = { muted: boolean };

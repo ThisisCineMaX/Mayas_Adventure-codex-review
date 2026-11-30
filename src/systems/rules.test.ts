@@ -71,9 +71,9 @@ describe('effects', () => {
 
   it('startShoot is returned as a request and changes no state', () => {
     const before = structuredClone(state);
-    expect(applyEffects(state, [{ type: 'startShoot', shoot: 's' }], db)).toEqual({ startShoot: 's' });
+    expect(applyEffects(state, [{ type: 'startShoot', shoot: 's' }], db)).toEqual({ startShoot: 's', openShop: null });
     expect(state).toEqual(before);
-    expect(applyEffects(state, undefined, db)).toEqual({ startShoot: null });
+    expect(applyEffects(state, undefined, db)).toEqual({ startShoot: null, openShop: null });
   });
 });
 

@@ -43,7 +43,7 @@ export function createState(world?: World): GameState {
   };
 }
 
-/** Applies one effect's state change. Requests like startShoot change no state and are ignored here. */
+/** Applies one effect's state change. Requests like startShoot and openShop change no state and are ignored here. */
 export function applyStateEffect(state: GameState, effect: Effect, db: ContentDb): void {
   switch (effect.type) {
     case 'setFlag':
@@ -71,6 +71,7 @@ export function applyStateEffect(state: GameState, effect: Effect, db: ContentDb
       payRent(state);
       break;
     case 'startShoot':
+    case 'openShop':
       break;
   }
 }

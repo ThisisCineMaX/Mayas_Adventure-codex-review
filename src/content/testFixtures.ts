@@ -100,6 +100,9 @@ export function validRaw(): RawContent {
       'items/coffee.json': { id: 'coffee', name: 'Coffee', description: 'Hot.', icon: 'icon_placeholder', tint: '#6F4E37', price: 5 },
       'items/truffle.json': { id: 'truffle', name: 'Truffle', description: 'Fancy.', icon: 'icon_placeholder', key: true },
     },
+    shops: {
+      'shops/kiosk.json': { id: 'kiosk', name: 'Kiosk', stock: [{ item: 'coffee' }] },
+    },
     assets: {
       images: {
         icon_placeholder: 'assets/icon.png',

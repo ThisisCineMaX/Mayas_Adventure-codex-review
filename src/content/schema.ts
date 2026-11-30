@@ -32,6 +32,7 @@ export const EffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('clearFlag'), flag: Id }),
   z.strictObject({ type: z.literal('startQuest'), quest: Id }),
   z.strictObject({ type: z.literal('startShoot'), shoot: Id }),
+  z.strictObject({ type: z.literal('openShop'), shop: Id }),
   z.strictObject({ type: z.literal('addMoney'), amount: z.number().int() }),
   z.strictObject({ type: z.literal('giveItem'), item: Id, count: z.number().int().min(1).optional() }),
   z.strictObject({ type: z.literal('takeItem'), item: Id, count: z.number().int().min(1).optional() }),

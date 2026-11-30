@@ -136,4 +136,18 @@ describe('DialogueRunner', () => {
       expect(Object.keys(state.flags).filter((f) => f === 'intro_done')).toHaveLength(1);
     });
   });
+
+  it('openShop sets pendingShop and the next advance ends', () => {
+    const raw = validRaw();
+    const nodes = (raw.dialogues as Record<string, { nodes: Record<string, unknown> }>)['dialogue/sam.json']!.nodes;
+    nodes['hello'] = { speaker: 'sam', text: 'Shop?', effects: [{ type: 'openShop', shop: 'kiosk' }] };
+    raw.shops = { 'shops/kiosk.json': { id: 'kiosk', name: 'K', stock: [{ item: 'coffee' }] } };
+    const fixture = buildContent(raw);
+    const r = new DialogueRunner(fixture.dialogues.get('sam')!, state, fixture);
+    expect(r.pendingShop).toBeNull();
+    r.start();
+    expect(r.pendingShop).toBe('kiosk');
+    expect(r.advance()).toBeNull();
+    expect(r.ended).toBe(true);
+  });
 });

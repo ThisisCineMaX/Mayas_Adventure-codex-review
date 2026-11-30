@@ -1,0 +1,32 @@
+import type { ContentDb } from '../content/registry';
+import type { Condition } from '../content/schema';
+import type { GameState } from './state';
+
+export function checkCondition(state: GameState, cond: Condition, db: ContentDb): boolean {
+  switch (cond.type) {
+    case 'flag':
+      return state.flags[cond.flag] === true;
+    case 'notFlag':
+      return state.flags[cond.flag] !== true;
+    case 'questActive': {
+      const q = state.quests[cond.quest];
+      return q !== undefined && !q.done;
+    }
+    case 'questAt': {
+      const q = state.quests[cond.quest];
+      if (!q || q.done) return false;
+      return db.quests.get(cond.quest)?.steps[q.step]?.id === cond.step;
+    }
+    case 'questDone':
+      return state.quests[cond.quest]?.done === true;
+    case 'shootStars': {
+      const result = state.shoots[cond.shoot];
+      return result !== undefined && result.bestStars >= cond.min;
+    }
+  }
+}
+
+/** True when every condition passes. No conditions means true. */
+export function checkAll(state: GameState, conds: Condition[] | undefined, db: ContentDb): boolean {
+  return (conds ?? []).every((c) => checkCondition(state, c, db));
+}

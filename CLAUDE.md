@@ -1,0 +1,290 @@
+# Maya's Adventuretrip
+
+Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks and bribes her way through a top-down pixel-art town to collect willing portraits for an alien client. Design lives in [docs/Maya's Adventuretrip — Concept Design.md](docs/Maya's%20Adventuretrip%20—%20Concept%20Design.md); Maya's sprite spec is in [docs/Maya Sprite Brief.md](docs/Maya%20Sprite%20Brief.md). Read the concept doc before adding content.
+
+**Current stage:** roadmap step 1, the prototype. One screen of Old Harbor, Maya walking in 4 directions, one NPC with dialogue, and one photo shoot scored 1–3 stars. Plan: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server at http://localhost:5173 with hot reload |
+| `npm run check` | Typecheck and all tests. **Run this before calling any task done.** |
+| `npm test` | Vitest once (`npm run test:watch` to watch) |
+| `npm run build` | Typecheck, then a static build in `dist/` (zip it for itch.io) |
+| `npm run gen:placeholders` | Regenerate placeholder PNGs and the placeholder map (added in the prototype) |
+
+## Stack
+
+Phaser 4 · TypeScript 7 (strict, `noUncheckedIndexedAccess`) · Vite 8 · Vitest · Zod 4 for content validation · Tiled for maps. Internal resolution 640×360, `pixelArt: true`, scaled to fit. Tiles are 16×16; characters are 48×64 frames.
+
+## Architecture
+
+Three layers. Dependencies only point downward.
+
+```
+scenes/ entities/ ui/   Phaser glue: rendering, input, animation, tweens. Thin.
+        │
+systems/                Pure TypeScript game rules. Never imports Phaser.
+        │
+content/  ←  data/      Zod schemas, loading, cross-checks  ←  JSON content files
+```
+
+1. **Content is data.** NPCs, dialogue, quests, photo shoots, sprite layouts and the asset list are JSON in `src/data/`. Adding an NPC, a line or a quest step means editing JSON, never TypeScript. If a new kind of content needs a new field, add it to the schema in `src/content/schema.ts` first, then use it.
+2. **Rules are pure.** Everything that decides an outcome (conditions, effects, dialogue flow, quest progress, shoot scoring, pose timelines) lives in `src/systems/`, takes plain data in and returns plain data out, and is unit tested. Randomness goes through a seeded RNG passed in as an argument, so tests are deterministic.
+3. **Scenes are glue.** A scene reads input, asks a system what happens, and draws the result. If you are writing an `if` about game rules inside a scene, it belongs in a system.
+4. **One state object.** `GameState` (`src/systems/state.ts`) holds everything that would go in a save file: flags, quest progress, best shoot results. It is plain JSON-serializable data. Scenes get it from `src/game/session.ts`; systems get it as an argument.
+
+**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content, show errors on screen) → `Town` (top-down map) ↔ `PhotoShoot`, with `UI` running on top of `Town` for dialogue. Later: Title/age gate, Interior, Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts`.
+
+## Folder structure
+
+```
+index.html              Page shell; mounts the canvas in #game
+vite.config.ts          Vite and Vitest config (base './' for itch.io)
+public/assets/          Files Phaser loads at runtime, served as-is
+  sprites/              Character sheets (PNG); layouts described in src/data/sprites/
+  tilesets/             Tileset PNGs (one art pack only, never mix pixel sizes)
+  maps/                 Tiled maps, JSON export, tilesets embedded
+  backgrounds/          Photo shoot sets
+scripts/                Node scripts run with tsx (placeholder art, map generation)
+src/
+  main.ts               Phaser game config and scene list
+  config.ts             Engine constants only (resolution, tile size)
+  data/                 CONTENT. JSON only. See "Data formats".
+    assets.json         Every image and map Boot loads, by key
+    tuning.json         Global feel numbers (walk speed, text speed, flash length)
+    npcs/<id>.json
+    dialogue/<id>.json
+    quests/<id>.json
+    shoots/<id>.json
+    sprites/<id>.json
+  content/              schema.ts (Zod), registry.ts (load + look up by id), validate.ts (cross-references)
+  systems/              Pure rules + their *.test.ts files next to them
+  game/                 session.ts (the live GameState), events.ts (typed event names)
+  scenes/               One file per Phaser scene
+  entities/             Player, Npc: sprite + physics body + animation
+  ui/                   DialogueBox, Viewfinder, StarRating, and other widgets
+docs/                   Design docs, reference art, plans
+```
+
+Tests sit next to the code they test as `*.test.ts`. Content files are found with `import.meta.glob`, so a new file in `src/data/npcs/` is picked up without touching code.
+
+## Data formats
+
+All ids are `snake_case`, unique within their folder, and equal to the file name. The content test (`src/content/content.test.ts`) checks every file against the schema and checks every cross-reference (a dialogue node pointing at a missing node, a quest naming a missing NPC, an asset key nobody loads). A content edit is not done until `npm run check` passes.
+
+### Conditions and effects
+
+Dialogue and quests share one vocabulary. A list of conditions passes when **all** of them pass.
+
+| Condition | Passes when |
+| --- | --- |
+| `{ "type": "flag", "flag": "x" }` | flag `x` is set |
+| `{ "type": "notFlag", "flag": "x" }` | flag `x` is not set |
+| `{ "type": "questActive", "quest": "q" }` | quest `q` started and not done |
+| `{ "type": "questAt", "quest": "q", "step": "s" }` | quest `q` is on step `s` |
+| `{ "type": "questDone", "quest": "q" }` | quest `q` is finished |
+| `{ "type": "shootStars", "shoot": "s", "min": 2 }` | best result for shoot `s` has at least `min` stars |
+
+| Effect | Does |
+| --- | --- |
+| `{ "type": "setFlag", "flag": "x" }` / `{ "type": "clearFlag", "flag": "x" }` | sets / clears a flag |
+| `{ "type": "startQuest", "quest": "q" }` | starts quest `q` at its first step (no-op if started) |
+| `{ "type": "startShoot", "shoot": "s" }` | ends the dialogue and opens the photo shoot |
+
+Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `weekday`, `weather`, `hearts`; effects `giveItem`, `takeItem`, `addHearts`, `addMoney`.
+
+### NPC: `src/data/npcs/<id>.json`
+
+```json
+{
+  "id": "samantha",
+  "name": "Chef Samantha",
+  "role": "target",
+  "sprite": "npc_placeholder",
+  "tint": "#E8A0BF",
+  "dialogue": "samantha"
+}
+```
+
+`role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. Where the NPC stands is set in the map (see Maps), not here; routines replace that in the systems stage.
+
+### Dialogue: `src/data/dialogue/<id>.json`
+
+```json
+{
+  "id": "samantha",
+  "entries": [
+    { "if": [{ "type": "questDone", "quest": "samantha_hot_buns" }], "node": "after" },
+    { "node": "hello" }
+  ],
+  "nodes": {
+    "hello": { "speaker": "samantha", "text": "Camera girl! My cookbook \"Hot Buns\" needs a cover and my photographer fainted.", "next": "pitch" },
+    "pitch": {
+      "speaker": "maya",
+      "text": "I've shot a countess in a bathtub of beans. I don't faint.",
+      "choices": [
+        { "text": "Apron only? I'm in.", "next": "yes", "if": [{ "type": "notFlag", "flag": "samantha_agreed" }] },
+        { "text": "Keep the oven mitts on.", "next": null }
+      ]
+    },
+    "yes": {
+      "speaker": "samantha",
+      "text": "Darling, the apron is negotiable. The baguette stays. It's load-bearing.",
+      "effects": [{ "type": "setFlag", "flag": "samantha_agreed" }, { "type": "startQuest", "quest": "samantha_hot_buns" }],
+      "next": "go"
+    },
+    "go": { "speaker": "samantha", "text": "Yes, I want this. Make me look edible!", "effects": [{ "type": "startShoot", "shoot": "samantha_hot_buns" }] }
+  }
+}
+```
+
+- When the player talks to an NPC, the first entry whose `if` passes picks the start node. The last entry should have no `if`.
+- A node has `speaker` (an NPC id, `maya` or `glorp`), `text`, optional `effects` (applied when the node is shown) and at most one of `next` or `choices`. Neither means the dialogue ends after this line. `next: null` on a choice also ends it.
+- Choices whose `if` fails are hidden. If every choice is hidden, the node acts as an ending.
+- Keep one line under ~90 characters so it fits the box in one go.
+
+### Quest: `src/data/quests/<id>.json`
+
+```json
+{
+  "id": "samantha_hot_buns",
+  "title": "Hot Buns",
+  "giver": "samantha",
+  "steps": [
+    {
+      "id": "shoot",
+      "hint": "Samantha wants a cookbook cover. Catch her mid-smolder, baguette and all.",
+      "completeWhen": [{ "type": "shootStars", "shoot": "samantha_hot_buns", "min": 1 }],
+      "onComplete": [{ "type": "setFlag", "flag": "samantha_hot_buns_shot" }]
+    }
+  ]
+}
+```
+
+A quest starts through a `startQuest` effect. After every state change the quest tracker checks the current step of each active quest. When all its `completeWhen` conditions pass, it applies `onComplete` and moves to the next step; after the last step the quest is done. `hint` is the text the scandal board shows later, so write it as a nudge, never the full answer.
+
+### Photo shoot: `src/data/shoots/<id>.json`
+
+```json
+{
+  "id": "samantha_hot_buns",
+  "npc": "samantha",
+  "background": "bg_pier_placeholder",
+  "shots": 3,
+  "subject": {
+    "sprite": "npc_placeholder",
+    "scale": 3,
+    "box": { "w": 72, "h": 168 },
+    "focus": { "x": 36, "y": 30 },
+    "path": [{ "x": 180, "y": 190 }, { "x": 460, "y": 200 }, { "x": 320, "y": 170 }],
+    "speed": 40
+  },
+  "poses": [
+    { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [900, 1400], "weight": 3, "moves": false },
+    { "state": "fidget", "cue": "*adjusts baguette*", "quality": 0.5, "durationMs": [600, 1000], "weight": 2, "moves": true },
+    { "state": "blink", "cue": "–_–", "quality": 0.0, "durationMs": [150, 250], "weight": 2, "moves": false },
+    { "state": "sneeze", "cue": "ACHOO! *flour cloud*", "quality": 0.0, "durationMs": [400, 600], "weight": 1, "moves": false }
+  ],
+  "viewfinder": { "aspect": 1.5, "widths": [360, 260, 180], "speed": 220 },
+  "scoring": {
+    "weights": { "framing": 0.5, "timing": 0.5 },
+    "framing": { "thirds": 0.5, "fill": 0.5, "idealFill": 0.4 },
+    "thresholds": { "two": 0.6, "three": 0.82 }
+  },
+  "reviews": {
+    "0": "You photographed a pier. My planet has piers. Unpaid.",
+    "1": "A human female and a bread. Which one is the food? Unclear. Paid anyway.",
+    "2": "Exquisite. The baguette placement suggests an advanced civilization.",
+    "3": "MAGNIFICENT. I have unzipped one layer of my human suit in her honor."
+  }
+}
+```
+
+- Coordinates are screen pixels in the 640×360 shoot scene. `box` is the subject's hit box (size after `scale`), `focus` the face point inside it, relative to the box's top-left.
+- `cue` is the text shown above the subject during that pose, so the player can read the timing. Make it big, instant and funny.
+- The subject walks the `path` loop at `speed` px/s only while the current pose has `moves: true`. Poses are picked by weighted random with a random duration from `durationMs`. `quality` (0–1) is how good a shot during that pose is.
+- `viewfinder.widths` are the zoom steps in px; height is width ÷ `aspect`.
+- Scoring (in `src/systems/shoot/scoring.ts`): framing = (share of the box inside the frame)² × (thirds weight × closeness of `focus` to the nearest thirds point + fill weight × closeness of box-area ÷ frame-area to `idealFill`). Timing = pose `quality`, peaking mid-pose. Total = weighted sum. Stars: subject fully outside the frame = 0 (a miss, still uses the shot); otherwise 1, 2 at `thresholds.two`, 3 at `thresholds.three`. The shoot keeps the **best** shot, and a retake only replaces a result when it scores higher.
+- `reviews` are Mr. Glorp's comments per star count.
+
+### Sprite layout: `src/data/sprites/<id>.json`
+
+```json
+{
+  "id": "maya",
+  "texture": "maya_placeholder",
+  "frameWidth": 48,
+  "frameHeight": 64,
+  "body": { "w": 20, "h": 10, "offsetX": 14, "offsetY": 52 },
+  "animations": {
+    "idle-down": { "frames": [0], "fps": 1 },
+    "walk-down": { "frames": [1, 2, 3, 4], "fps": 8 }
+  }
+}
+```
+
+Animations are named `<action>-<down|up|left|right>`. `body` is the collision box at the feet, relative to the frame. Swapping in the artist's sheet means a new PNG plus new frame numbers here, no code change.
+
+### Assets: `src/data/assets.json`
+
+```json
+{
+  "images": { "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png" },
+  "spritesheets": { "maya_placeholder": "assets/sprites/maya_placeholder.png" },
+  "tilesets": { "harbor_placeholder": "assets/tilesets/harbor_placeholder.png" },
+  "tilemaps": { "old_harbor": "assets/maps/old_harbor.json" }
+}
+```
+
+Spritesheet frame sizes come from the sprite layout file that names the texture.
+
+### Tuning: `src/data/tuning.json`
+
+```json
+{
+  "player": { "walkSpeed": 90 },
+  "interact": { "range": 28 },
+  "dialogue": { "charsPerSecond": 45 },
+  "shoot": { "flashMs": 120, "reviewHoldMs": 900 }
+}
+```
+
+Speeds are px/s, times are ms, `range` is px between feet. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
+
+### Maps (Tiled)
+
+- Orthogonal, 16×16 tiles, saved as JSON in `public/assets/maps/`. **Embed tilesets** in the map (Phaser cannot read external `.tsx`). The tileset's name in Tiled must equal its key in `assets.json`.
+- Tile layers: `ground` (below everyone), `above` (drawn over characters: roofs, lamp tops). Tiles with the custom bool property `collides` block movement.
+- Object layer `entities`: point objects with `type` set to `spawn` (name `player`) or `npc` (custom string property `npcId`). Later: `photo_spot`, `door`.
+
+## Code style
+
+- Strict TypeScript, no `any`. Prefer types inferred from the Zod schemas (`z.infer`) over hand-written duplicates.
+- Named exports. One class or one cohesive group of functions per file. Files under ~200 lines; split when they grow.
+- Pure functions in `systems/` take what they need as arguments: no globals, no `Date.now()`, no `Math.random()`. Time and RNG are passed in.
+- Write the test first for anything in `systems/` or `content/`. Scenes are checked by running the game.
+- Tuning numbers (speeds, thresholds, durations) belong in data files, not as constants in scenes.
+- Player-facing text lives in data files, English only for release #1.
+
+## Tone and cast
+
+- **Cast:** almost exclusively women. Photo targets and named NPCs are women unless there's a specific joke that needs otherwise. Mr. Glorp, the client, stays.
+- **Tone:** naughty, extreme and over the top. Innuendo, absurd setups and shameless characters everywhere; every line should try for a laugh. Push the ridiculousness as far as it goes inside the rules below.
+
+**Fixed core vs. adjustable layer.** The base skeleton (get a request → do the favor → photo shoot → album, for an odd client), the core gameplay loop and Maya herself (look, personality, role) are fixed. Change them only when the user asks. The "freaky" layer (how naughty each line, cue, review and shoot is) will be tuned later, so it must live entirely in `src/data/` and placeholder art: rewriting the tone must never require a code change.
+
+## Content rules (non-negotiable)
+
+- **Consent always.** Every photo subject agrees on screen, in exchange for a favor. No hidden cameras, sneaking shots, blackmail or coercion, not even as a joke.
+- **Adults only.** Every character is clearly an adult in look, role and writing. No school settings, no "young-looking" framing.
+- No sex acts. Nudity tiers follow the concept doc; the prototype shoot is the cheeky tier (nude behind a strategically placed prop), with placeholder art only.
+- Original IP: no Mausland names, characters, art or music.
+- The humor punches at the absurd situation, never at someone being humiliated against their will. Maya makes the jokes; she is not the butt of them.
+
+## Working rules
+
+- Work in small playable steps. After each step: `npm run check`, run the game, then commit.
+- Placeholder art comes from `scripts/` and is replaced, not edited, when real art arrives. Never mix art packs or pixel sizes.
+- Keep this file current: update it in the same commit when you change the architecture, a folder, or a data format.

@@ -44,6 +44,21 @@ describe('findReferenceErrors', () => {
     expectOne(refErrors((r) => (dlg(r).entries[1].if = [{ type: 'flag', flag: 'x' }])), 'dialogue sam: the last entry must have no "if"');
   });
 
+  it('flags a hearts condition naming a missing NPC', () => {
+    expectOne(refErrors((r) => (dlg(r).entries[0].if = [{ type: 'hearts', npc: 'ghost', min: 1 }])), 'missing NPC "ghost"');
+  });
+
+  it('flags an addHearts effect naming a missing NPC', () => {
+    expectOne(
+      refErrors((r) => dlg(r).nodes.yes.effects.push({ type: 'addHearts', npc: 'ghost', amount: 1 })),
+      'missing NPC "ghost"',
+    );
+  });
+
+  it('flags an NPC gift naming a missing item', () => {
+    expectOne(refErrors((r) => (npc(r).gifts = { liked: ['trufle'] })), 'npc sam: gifts.liked names missing item "trufle"');
+  });
+
   it('flags an unknown speaker', () => {
     expectOne(refErrors((r) => (dlg(r).nodes.hello.speaker = 'bob')), 'unknown speaker "bob"');
   });

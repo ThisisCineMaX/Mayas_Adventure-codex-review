@@ -6,7 +6,7 @@ import { Sfx } from './sfx';
 const defs = buildContent(validRaw()).sfx;
 
 /** A fake AudioContext that records what the synth asked for. */
-function fakeCtx() {
+function fakeCtx(opts: { resumeWorks?: boolean; rejectResume?: boolean } = {}) {
   const log = { oscillators: [] as { type: string; freqs: [number, number] }[], buffers: 0, gains: 0, started: 0, resumed: 0 };
   const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
   const ctx = {
@@ -14,7 +14,12 @@ function fakeCtx() {
     sampleRate: 8000,
     state: 'suspended',
     destination: {},
-    resume: () => { log.resumed++; return Promise.resolve(); },
+    resume: () => {
+      log.resumed++;
+      if (opts.rejectResume) return Promise.reject(new Error('not allowed'));
+      if (opts.resumeWorks !== false) ctx.state = 'running';
+      return Promise.resolve();
+    },
     createGain: () => { log.gains++; return { gain: param(), connect: vi.fn() }; },
     createOscillator: () => {
       const rec = { type: '', freqs: [0, 0] as [number, number] };
@@ -127,5 +132,41 @@ describe('Sfx', () => {
     const sfx = new Sfx(defs, () => ctx);
     sfx.unlock();
     expect(() => sfx.play('shutter')).not.toThrow();
+  });
+
+  it('retries unlock after a resume that left the context suspended', async () => {
+    const { ctx, log } = fakeCtx({ resumeWorks: false });
+    const sfx = new Sfx(defs, () => ctx);
+    expect(await sfx.unlock()).toBe(false);
+    expect((ctx as unknown as { state: string }).state).toBe('suspended');
+    (ctx as unknown as { state: string }).state = 'suspended';
+    // a later gesture succeeds
+    (ctx as unknown as { resume: () => Promise<void> }).resume = () => {
+      (ctx as unknown as { state: string }).state = 'running';
+      return Promise.resolve();
+    };
+    expect(await sfx.unlock()).toBe(true);
+    sfx.play('shutter');
+    expect(log.started).toBe(1);
+  });
+
+  it('play while suspended makes no source and requests resume', () => {
+    const { ctx, log } = fakeCtx({ resumeWorks: false });
+    const sfx = new Sfx(defs, () => ctx);
+    void sfx.unlock();
+    const before = log.resumed;
+    sfx.play('shutter');
+    sfx.blip(440);
+    expect(log.started).toBe(0);
+    expect(log.gains).toBe(0);
+    expect(log.resumed).toBe(before + 2);
+  });
+
+  it('a rejected resume never throws out', async () => {
+    const { ctx } = fakeCtx({ rejectResume: true });
+    const sfx = new Sfx(defs, () => ctx);
+    await expect(sfx.unlock()).resolves.toBe(false);
+    expect(() => sfx.play('shutter')).not.toThrow();
+    await Promise.resolve();
   });
 });

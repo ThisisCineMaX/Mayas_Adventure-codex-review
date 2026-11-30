@@ -32,12 +32,24 @@ export class Sfx {
   }
 
   /** Creates the AudioContext. Call from a user gesture (browsers refuse audio before one). */
-  unlock(): void {
+  unlock(): Promise<boolean> {
     try {
       this.ctx ??= this.ctxFactory();
-      if (this.ctx?.state === 'suspended') void this.ctx.resume().catch(() => undefined);
     } catch {
       this.ctx = null;
+    }
+    return this.resume();
+  }
+
+  /** Asks a not-running context to run (fire-and-forget safe: never rejects). Resolves true once running. */
+  private async resume(): Promise<boolean> {
+    const ctx = this.ctx;
+    if (!ctx) return false;
+    try {
+      if (ctx.state !== 'running') await ctx.resume();
+      return ctx.state === 'running';
+    } catch {
+      return false;
     }
   }
 
@@ -64,6 +76,11 @@ export class Sfx {
   private tone(def: Defs[string], scale: number): void {
     const ctx = this.ctx;
     if (!ctx || this._muted) return;
+    if (ctx.state !== 'running') {
+      // Queued sounds on a suspended clock would all fire at once on resume: drop this one, retry the resume.
+      void this.resume();
+      return;
+    }
     try {
       const now = ctx.currentTime;
       const dur = def.durationMs / 1000;
@@ -97,12 +114,24 @@ export class Sfx {
 }
 
 let instance: Sfx | null = null;
+let removeUnlock: (() => void) | null = null;
 
 /** Creates the singleton and arms a one-time unlock on the first key press. */
 export function initSfx(db: ContentDb): Sfx {
+  if (instance && removeUnlock) return instance;
   const sfx = new Sfx(db.sfx, () => new AudioContext());
   instance = sfx;
-  window.addEventListener('keydown', () => sfx.unlock(), { once: true });
+  // Keep trying on every key press until the context is really running (a Shift/Esc press may not count as a gesture).
+  const onKey = (): void => {
+    void sfx.unlock().then((running) => {
+      if (running) removeUnlock?.();
+    });
+  };
+  removeUnlock = () => {
+    window.removeEventListener('keydown', onKey);
+    removeUnlock = null;
+  };
+  window.addEventListener('keydown', onKey);
   return sfx;
 }
 

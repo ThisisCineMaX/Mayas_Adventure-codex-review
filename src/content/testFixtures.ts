@@ -134,6 +134,7 @@ export function validRaw(): RawContent {
       },
       hud: { moneyCountMs: 600, moneyBumpMs: 260, toastMs: 1100 },
       hearts: { pointsPerHeart: 100, max: 5, loved: 40, liked: 15, neutral: 5, hated: -20, chat: 5 },
+      economy: { rentAmount: 150, rentEveryDays: 7, hintPrice: 10 },
     },
     speakers: {
       maya: { name: 'Maya', portrait: 'portrait_maya', blip: 560 },

@@ -42,5 +42,10 @@
     "neutral": 5,
     "hated": -20,
     "chat": 5
+  },
+  "economy": {
+    "rentAmount": 150,
+    "rentEveryDays": 7,
+    "hintPrice": 10
   }
 }

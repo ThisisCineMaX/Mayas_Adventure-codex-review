@@ -23,6 +23,7 @@ export const ConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('shootStars'), shoot: Id, min: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('hasItem'), item: Id, count: z.number().int().min(1).optional() }),
   z.strictObject({ type: z.literal('hearts'), npc: Id, min: z.number().int().min(0).max(5) }),
+  z.strictObject({ type: z.literal('rentOwed') }),
 ]);
 export type Condition = z.infer<typeof ConditionSchema>;
 
@@ -36,6 +37,7 @@ export const EffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('takeItem'), item: Id, count: z.number().int().min(1).optional() }),
   /** Whole hearts (may be negative); the state stores points. */
   z.strictObject({ type: z.literal('addHearts'), npc: Id, amount: z.number().int() }),
+  z.strictObject({ type: z.literal('payRent') }),
 ]);
 export type Effect = z.infer<typeof EffectSchema>;
 
@@ -265,6 +267,11 @@ export const TuningSchema = z.strictObject({
     neutral: z.number().int(),
     hated: z.number().int(),
     chat: z.number().int(),
+  }),
+  economy: z.strictObject({
+    rentAmount: z.number().int().min(0),
+    rentEveryDays: z.number().int().positive(),
+    hintPrice: z.number().int().min(0),
   }),
 });
 export type Tuning = z.infer<typeof TuningSchema>;

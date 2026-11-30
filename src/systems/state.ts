@@ -1,5 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import type { Effect, World } from '../content/schema';
+import { payRent } from './days';
 import { addHeartPoints } from './hearts';
 import { addItem, removeItem } from './inventory';
 
@@ -65,6 +66,9 @@ export function applyStateEffect(state: GameState, effect: Effect, db: ContentDb
       break;
     case 'addHearts':
       addHeartPoints(state, db, effect.npc, effect.amount * db.tuning.hearts.pointsPerHeart);
+      break;
+    case 'payRent':
+      payRent(state);
       break;
     case 'startShoot':
       break;

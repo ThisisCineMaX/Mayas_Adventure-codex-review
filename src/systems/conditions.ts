@@ -29,6 +29,8 @@ export function checkCondition(state: GameState, cond: Condition, db: ContentDb)
       return itemCount(state, cond.item) >= (cond.count ?? 1);
     case 'hearts':
       return heartsOf(state, db, cond.npc) >= cond.min;
+    case 'rentOwed':
+      return state.rentOwed > 0;
   }
 }
 

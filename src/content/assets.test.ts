@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
+import { findMapErrors } from './mapCheck';
 import { loadContent } from './registry';
 
 // Checks the files Phaser will load against the content that names them.
@@ -44,6 +45,10 @@ describe.each(Object.keys(db.assets.tilemaps))('map %s', (key) => {
   const map = readMap(key);
   const layer = (name: string) => map.layers.find((l) => l.name === name);
   const entities = layer('entities')?.objects ?? [];
+
+  it('passes the same map checks Boot runs', () => {
+    expect(findMapErrors(key, map, db)).toEqual([]);
+  });
 
   it('has ground and above tile layers and an entities object layer', () => {
     expect(layer('ground')?.type).toBe('tilelayer');

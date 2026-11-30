@@ -21,6 +21,11 @@ describe('scoreShot', () => {
     expect(r.framing).toBe(0);
   });
 
+  it('a miss is worth nothing even when the pose timing is perfect', () => {
+    const r = scoreShot(frame, { x: 400, y: 0, w: 120, h: 200 }, { x: 460, y: 66 }, peak, scoring);
+    expect(r.total).toBe(0);
+  });
+
   it('perfect shot scores ~1 and 3 stars', () => {
     const r = scoreShot(frame, box, focus, peak, scoring);
     expect(r.framing).toBeCloseTo(1, 5);

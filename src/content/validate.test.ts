@@ -39,6 +39,10 @@ describe('findReferenceErrors', () => {
     expectOne(refErrors((r) => (dlg(r).entries[1].node = 'ghost')), 'missing node "ghost"');
   });
 
+  it('flags a dialogue whose last entry has a condition (no fallback)', () => {
+    expectOne(refErrors((r) => (dlg(r).entries[1].if = [{ type: 'flag', flag: 'x' }])), 'dialogue sam: the last entry must have no "if"');
+  });
+
   it('flags an unknown speaker', () => {
     expectOne(refErrors((r) => (dlg(r).nodes.hello.speaker = 'bob')), 'unknown speaker "bob"');
   });

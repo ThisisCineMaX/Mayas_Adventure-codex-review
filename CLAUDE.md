@@ -142,7 +142,7 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
 }
 ```
 
-- When the player talks to an NPC, the first entry whose `if` passes picks the start node. The last entry should have no `if`.
+- When the player talks to an NPC, the first entry whose `if` passes picks the start node. The last entry must have no `if` (validation enforces it).
 - A node has `speaker` (an NPC id, `maya` or `glorp`), `text`, optional `effects` (applied when the node is shown) and at most one of `next` or `choices`. Neither means the dialogue ends after this line. `next: null` on a choice also ends it.
 - Choices whose `if` fails are hidden. If every choice is hidden, the node acts as an ending.
 - Keep one line under ~90 characters so it fits the box in one go.
@@ -208,7 +208,7 @@ A quest starts through a `startQuest` effect. After every state change the quest
 - `cue` is the text shown above the subject during that pose, so the player can read the timing. Make it big, instant and funny.
 - The subject walks the `path` loop at `speed` px/s only while the current pose has `moves: true`. Poses are picked by weighted random with a random duration from `durationMs`. `quality` (0–1) is how good a shot during that pose is.
 - `viewfinder.widths` are the zoom steps in px; height is width ÷ `aspect`.
-- Scoring (in `src/systems/shoot/scoring.ts`): framing = (share of the box inside the frame)² × (thirds weight × closeness of `focus` to the nearest thirds point + fill weight × closeness of box-area ÷ frame-area to `idealFill`). Timing = pose `quality`, peaking mid-pose. Total = weighted sum. Stars: subject fully outside the frame = 0 (a miss, still uses the shot); otherwise 1, 2 at `thresholds.two`, 3 at `thresholds.three`. The shoot keeps the **best** shot, and a retake only replaces a result when it scores higher.
+- Scoring (in `src/systems/shoot/scoring.ts`): framing = (share of the box inside the frame)² × weighted average of *thirds* (closeness of `focus` to the nearest thirds point) and *fill* (closeness of visible-box-area ÷ frame-area to `idealFill`). Timing = pose `quality`, full mid-pose and 75% at its edges. Total = weighted average of framing and timing (divided by the sum of the weights). Stars: subject fully outside the frame = a miss: 0 stars **and total 0**, still uses the shot; otherwise 1, 2 at `thresholds.two`, 3 at `thresholds.three`. "Better shot" means more stars first, then the higher total: the shoot keeps the best shot, and a stored result is only replaced by a better one, so a retake never lowers it.
 - `reviews` are Mr. Glorp's comments per star count.
 
 ### Sprite layout: `src/data/sprites/<id>.json`

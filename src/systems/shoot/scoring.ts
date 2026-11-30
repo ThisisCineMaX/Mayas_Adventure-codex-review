@@ -47,6 +47,11 @@ export function starsFor(total: number, inFrame: number, thresholds: Shoot['scor
   return 1;
 }
 
+/** True when shot a beats shot b: more stars first, then the higher score. */
+export function isBetterShot(a: { stars: Stars; score: number }, b: { stars: Stars; score: number }): boolean {
+  return a.stars !== b.stars ? a.stars > b.stars : a.score > b.score;
+}
+
 export function scoreShot(
   frame: Rect,
   box: Rect,
@@ -58,6 +63,7 @@ export function scoreShot(
   const timing = timingScore(pose.quality, pose.progress);
   const w = scoring.weights;
   const weightSum = w.framing + w.timing;
-  const total = weightSum > 0 ? clamp01((w.framing * framing + w.timing * timing) / weightSum) : 0;
+  // A miss is worth nothing: perfect timing on an empty frame must never outscore a real shot.
+  const total = inFrame > 0 && weightSum > 0 ? clamp01((w.framing * framing + w.timing * timing) / weightSum) : 0;
   return { framing, timing, total, stars: starsFor(total, inFrame, scoring.thresholds) };
 }

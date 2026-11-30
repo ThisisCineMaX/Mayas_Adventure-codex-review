@@ -63,6 +63,9 @@ export class DialogueBox {
       const n = this.view.choices.length;
       if (this.presses.consumeAny('UP', 'W')) this.select((this.selected + n - 1) % n);
       if (this.presses.consumeAny('DOWN', 'S')) this.select((this.selected + 1) % n);
+    } else {
+      // No choices on screen: drop arrow presses so they can't pre-select a choice that appears later.
+      this.presses.consumeAny('UP', 'W', 'DOWN', 'S');
     }
     if (!confirm) return;
     if (typing) {

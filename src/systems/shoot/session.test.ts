@@ -28,6 +28,13 @@ describe('ShootSession', () => {
     expect(s.best?.total).toBe(0.9);
   });
 
+  it('best prefers more stars over a higher total', () => {
+    const s = new ShootSession(shoot);
+    s.takeShot({ framing: 0.9, timing: 0, total: 0.43, stars: 1 });
+    s.takeShot({ framing: 0, timing: 1, total: 0.5, stars: 0 });
+    expect(s.best?.stars).toBe(1);
+  });
+
   it('takeShot after done throws', () => {
     const s = new ShootSession(shoot);
     for (let i = 0; i < 3; i++) s.takeShot(shot(0.5));

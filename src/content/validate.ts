@@ -50,6 +50,10 @@ export function findReferenceErrors(db: ContentDb): string[] {
   for (const dialogue of db.dialogues.values()) {
     const where = `dialogue ${dialogue.id}`;
     const hasNode = (id: string) => id in dialogue.nodes;
+    const last = dialogue.entries[dialogue.entries.length - 1];
+    if (last?.if && last.if.length > 0) {
+      errors.push(`${where}: the last entry must have no "if", so talking always has a starting line`);
+    }
     dialogue.entries.forEach((entry, i) => {
       checkConditions(`${where}: entry ${i}`, entry.if);
       if (!hasNode(entry.node)) errors.push(`${where}: entry ${i} → missing node "${entry.node}"`);

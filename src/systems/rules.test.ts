@@ -109,4 +109,10 @@ describe('recordShootResult', () => {
     recordShootResult(state, 's', 3, 0.9, db);
     expect(state.shoots['s']).toEqual({ bestStars: 3, bestScore: 0.9 });
   });
+
+  it('a 0-star result with a higher score never replaces a 1-star one', () => {
+    recordShootResult(state, 's', 1, 0.43, db);
+    recordShootResult(state, 's', 0, 0.5, db);
+    expect(state.shoots['s']).toEqual({ bestStars: 1, bestScore: 0.43 });
+  });
 });

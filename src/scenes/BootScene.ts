@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
+import { findMapErrors } from '../content/mapCheck';
 import { ContentError, loadContent, type ContentDb } from '../content/registry';
 import { findReferenceErrors } from '../content/validate';
 import { registerAnimations } from '../entities/animations';
@@ -41,6 +42,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (this.db) {
+      for (const key of Object.keys(this.db.assets.tilemaps)) {
+        this.errors.push(...findMapErrors(key, this.cache.tilemap.get(key)?.data, this.db));
+      }
+    }
     if (!this.db || this.errors.length > 0) {
       this.showErrors();
       return;
@@ -53,7 +59,7 @@ export class BootScene extends Phaser.Scene {
 
   private showErrors(): void {
     console.error('Content errors:\n' + this.errors.join('\n'));
-    this.add.text(8, 8, ['CONTENT ERRORS — fix these files in src/data/:', '', ...this.errors].join('\n'), {
+    this.add.text(8, 8, ['CONTENT ERRORS — fix these content files (src/data/, public/assets/maps/):', '', ...this.errors].join('\n'), {
       fontFamily: 'monospace',
       fontSize: '10px',
       color: '#FF6B6B',

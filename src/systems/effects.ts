@@ -1,6 +1,7 @@
 import type { ContentDb } from '../content/registry';
 import type { Effect } from '../content/schema';
 import { updateQuests } from './quests';
+import { isBetterShot } from './shoot/scoring';
 import { applyStateEffect, type GameState, type Stars } from './state';
 
 /** Things an effect asks the game to do beyond changing state. */
@@ -17,9 +18,11 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, db
   return requests;
 }
 
-/** Stores a shoot result if it beats the previous best, then updates quests. */
+/** Stores a shoot result if it beats the previous best (more stars, then higher score), then updates quests. */
 export function recordShootResult(state: GameState, shootId: string, stars: Stars, score: number, db: ContentDb): void {
   const prev = state.shoots[shootId];
-  if (!prev || score > prev.bestScore) state.shoots[shootId] = { bestStars: stars, bestScore: score };
+  if (!prev || isBetterShot({ stars, score }, { stars: prev.bestStars, score: prev.bestScore })) {
+    state.shoots[shootId] = { bestStars: stars, bestScore: score };
+  }
   updateQuests(state, db);
 }

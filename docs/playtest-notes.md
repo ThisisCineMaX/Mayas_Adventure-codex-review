@@ -39,7 +39,7 @@ With the old numbers, 3★ was close to impossible even with perfect play (8%), 
 
 - **Felt unfair:** 4 of 15 shots. The cue was on screen when the bot decided, but the pose ended during its 250 ms reaction.
 - **Cue readable in time:** mostly. The text is big and pops in, but a 600–900 ms window minus reaction time is tight, and nothing warns you a pose is about to end.
-- No errors in the console in any run. Retakes never lowered the stored result.
+- No errors in the console in any run. (The bot never took a miss. The final code review found that a perfectly timed miss could outrank a real 1★ shot and lower the stored result; that is now fixed, and a miss always scores 0.)
 
 ## What works
 

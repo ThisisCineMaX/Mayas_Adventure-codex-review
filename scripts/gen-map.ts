@@ -90,8 +90,8 @@ function mayaFlat(): void {
 
 function bistro(): void {
   const m = room();
-  m.fill(6, 5, 10, 1, 'c'); // counter, open at the left end
-  m.npc('samantha', 10, 4);
+  m.fill(6, 5, 10, 1, 'c'); // counter along the back; Samantha stands in front of it
+  m.npc('samantha', 10, 6);
   m.fill(3, 8, 2, 1, 'c'); // tables
   m.fill(15, 8, 2, 1, 'c');
   m.fill(7, 7, 6, 3, 'g');
@@ -101,8 +101,8 @@ function bistro(): void {
 
 function peachyPost(): void {
   const m = room();
-  m.fill(6, 5, 8, 1, 'c'); // Glorp's desk
-  m.npc('glorp', 9, 4);
+  m.fill(6, 5, 8, 1, 'c'); // Glorp's desk along the back; he stands in front of it
+  m.npc('glorp', 9, 6);
   m.fill(3, 2, 2, 1, 'n'); // notice boards
   m.fill(15, 2, 2, 1, 'n');
   m.fill(7, 7, 6, 3, 'g');

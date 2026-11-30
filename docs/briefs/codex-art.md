@@ -1,0 +1,47 @@
+# Art brief for Codex — Maya's Adventuretrip, full prototype
+
+Read first: [CLAUDE.md](../../CLAUDE.md) (data formats, content rules), [docs/Maya Sprite Brief.md](../Maya%20Sprite%20Brief.md) (Maya's look and palette), and [docs/reference/](../reference/) (Maya reference and your existing `maya_walk_camera.gif`).
+
+## Goal
+
+Replace the placeholder art the game generates with real pixel art that matches the Maya sprite you already made, so the full prototype looks like a game and the photo payoff lands. The game must keep running after every single file you add: art is swapped through data, never through code.
+
+## Non-goals (don't do these)
+
+- No code changes outside `src/data/sprites/` and `src/data/assets.json`. Scenes, systems and tests belong to the Claude agents.
+- No tilesets: Max is picking one itch.io pack for the town.
+- No music or sound.
+- No new characters beyond the list below.
+
+## What you own
+
+`public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `src/data/sprites/`, and the matching keys in `src/data/assets.json` (`spritesheets` and `images`). Work on your own branch (`codex-art`, cut from `full-prototype`); Max or the lead merges it.
+
+## Style rules (hard)
+
+- Same pixel size, outline weight and palette family as your Maya sheet (`public/assets/sprites/maya.png`). Top-down ¾ view, Stardew/Eastward style, transparent background.
+- Characters: 48×64 frames. Layout per sprite file in `src/data/sprites/<id>.json` (frame numbers are free, animation names are `<action>-<down|up|left|right>`).
+- Every character is clearly an adult in look and proportions. Faces stylized, never photo-real or resembling a real person.
+- Nudity follows the concept doc's tiers. For this prototype, reveals are the **cheeky tier**: nude but with the key areas covered by props (baguette, apron string, flour cloud, a well-placed sign). No sex acts, no explicit genitals.
+
+## Deliverables, in priority order
+
+| # | File(s) | Spec | Replaces |
+| --- | --- | --- | --- |
+| 1 | `public/assets/sprites/samantha.png` + `src/data/sprites/samantha.json` | Chef Samantha: TV-chef glam, curvy, big hair, chef's whites unbuttoned low, apron, heels. idle (4) + walk (8) per direction; plus `pose-down` (4 frames: sultry hand-on-hip with baguette) for the shoot | `npc_placeholder` for her (`src/data/npcs/samantha.json` → `"sprite": "samantha"`, remove her `tint`) |
+| 2 | `public/assets/portraits/portrait_maya.png`, `portrait_samantha.png`, `portrait_glorp.png` | 64×64 dialogue portraits, bust, neutral expression, same palette; Glorp is an alien badly hidden in a rubber human suit (zipper visible, wrong-coloured neck, too many teeth) | the generated portrait placeholders (same keys in `assets.json` `images`) |
+| 3 | `public/assets/sprites/glorp.png` + `src/data/sprites/glorp.json` | Mr. Glorp full body for the intro cutscene: suit too big, hat, the rubber face slightly slipping. idle (4) down/left/right | `npc_placeholder` in `src/data/cutscenes/intro.json` actor (lead updates that line) |
+| 4 | `public/assets/reveals/reveal_samantha_1.png`, `_2.png`, `_3.png` | 240×180 polaroid photo contents, pixel art, pier at sunset. ★: blurry, mid-blink, baguette crooked, flour everywhere — funny. ★★: decent pose, apron-only, baguette carefully placed. ★★★: glorious, nude behind the baguette and a perfectly timed flour cloud, sunset glow, a seagull photobomb | the generated reveal placeholders |
+| 5 | `public/assets/portraits/portrait_*` expressions (optional) | 3 extra per character: `_happy`, `_shocked`, `_smug` | — |
+
+## Acceptance checks (run these yourself)
+
+1. `npm run check` passes (it validates sprite layouts, frame counts and every asset path).
+2. `npm run dev`, play title → intro → town → talk to Samantha → shoot → reveal: your art shows everywhere it should and nothing falls back to placeholder.
+3. Screenshot each deliverable in-game and put it in `docs/reference/art-review/` for Max.
+
+## Open questions (default if nobody answers)
+
+- Samantha's hair colour: default **auburn**.
+- Glorp's skin under the suit: default **lime green** (`#8FBF6A`, matches his current placeholder tint).
+- Reveal backgrounds: default **pier at sunset** for all three Samantha tiers.

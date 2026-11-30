@@ -2,7 +2,7 @@
 
 Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks and bribes her way through a top-down pixel-art town to collect willing portraits for an alien client. Design lives in [docs/Maya's Adventuretrip — Concept Design.md](docs/Maya's%20Adventuretrip%20—%20Concept%20Design.md); Maya's sprite spec is in [docs/Maya Sprite Brief.md](docs/Maya%20Sprite%20Brief.md). Read the concept doc before adding content.
 
-**Current stage:** roadmap step 1, the prototype. One screen of Old Harbor, Maya walking in 4 directions, one NPC with dialogue, and one photo shoot scored 1–3 stars. Plan: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md).
+**Current stage:** full prototype, Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album). Plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
 
 ## Commands
 
@@ -286,6 +286,20 @@ Speeds are px/s, times are ms, `range` is px between feet. Numbers that belong t
 - No sex acts. Nudity tiers follow the concept doc; the prototype shoot is the cheeky tier (nude behind a strategically placed prop), with placeholder art only.
 - Original IP: no Mausland names, characters, art or music.
 - The humor punches at the absurd situation, never at someone being humiliated against their will. Maya makes the jokes; she is not the butt of them.
+
+## Team and file ownership
+
+Several agents work on this repo at once. Stay inside your files so nobody overwrites anyone.
+
+| Agent | Does | Owns |
+| --- | --- | --- |
+| Max (human) | Direction, tone, playtests, picks asset packs | Everything, final say |
+| Lead (main Claude Code session) | Plans, reviews, merges, this file | `docs/`, `CLAUDE.md` |
+| Implementer / reviewer agents | One plan task each, test-first | The files the task lists |
+| Writer agent | Dialogue and jokes as JSON | `src/data/dialogue/`, `src/data/cutscenes/`, text fields in `src/data/*.json` |
+| Codex | Pixel art per [docs/briefs/codex-art.md](docs/briefs/codex-art.md), on branch `codex-art` | `public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `src/data/sprites/`, art keys in `src/data/assets.json` |
+
+The tone: an homage to the *Frank's Adventure* Flash games (deadpan, weird small town, collect the set for an odd client) with a deeper loop. The vibe Max wants: fun, shocked, aroused, sexy, addictive.
 
 ## Working rules
 

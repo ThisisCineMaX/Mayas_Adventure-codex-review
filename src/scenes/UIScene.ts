@@ -15,7 +15,9 @@ export class UIScene extends Phaser.Scene {
 
   create(): void {
     const { db, state } = getSession();
-    this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip);
+    this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip, {
+      portraitFor: (id) => speakerInfo(db, id).portrait,
+    });
     const onOpen = ({ npcId }: DialogueOpen) => {
       const npc = db.npcs.get(npcId);
       const dialogue = npc && db.dialogues.get(npc.dialogue);

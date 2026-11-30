@@ -63,6 +63,7 @@ src/
     dialogue/<id>.json
     quests/<id>.json
     shoots/<id>.json
+    cutscenes/<id>.json
     sprites/<id>.json
   content/              schema.ts (Zod), registry.ts (load + look up by id), validate.ts (cross-references)
   systems/              Pure rules + their *.test.ts files next to them
@@ -221,6 +222,20 @@ A quest starts through a `startQuest` effect. After every state change the quest
 - `pay` is the money for 0, 1, 2 and 3 stars (non-decreasing). A new best pays only the improvement over the previous best: 1★ then 3★ pays 40 then 160. A result that is not a new best pays nothing. `recordShootResult` returns `{ improved, paid }`.
 - `reveal` maps 1, 2 and 3 stars to the image key of the developed photo (240×180) that the reveal and album show.
 - A pose may have `"windup": { "cue": "...", "durationMs": [min, max] }`: a short telegraph shown before the pose starts.
+
+### Cutscene: `src/data/cutscenes/<id>.json`
+
+```json
+{
+  "id": "intro",
+  "background": "bg_flat_placeholder",
+  "actors": [{ "id": "glorp", "sprite": "npc_placeholder", "x": 440, "y": 250, "facing": "left", "tint": "#8FBF6A", "scale": 3 }],
+  "dialogue": "intro",
+  "then": "town"
+}
+```
+
+`CutsceneScene` draws the background and idle actors (`x`,`y` = feet; `tint`, `scale` optional), plays the `dialogue` (entry conditions apply) in its own `DialogueBox`, then applies `then` (`town`: start Town + UI). Actor ids are NPCs or speakers; the background is an image key. The title screen starts the `intro` cutscene until the `intro_done` flag is set (the intro's last line sets it). Dialogue boxes show the speaker's 64x64 portrait when one exists.
 
 ### Speakers: `src/data/speakers.json`
 

@@ -99,6 +99,18 @@ export function findReferenceErrors(db: ContentDb): string[] {
     }
   }
 
+  for (const cutscene of db.cutscenes.values()) {
+    const where = `cutscene ${cutscene.id}`;
+    if (!(cutscene.background in db.assets.images)) {
+      errors.push(`${where}: background "${cutscene.background}" is not in assets.images`);
+    }
+    if (!db.dialogues.has(cutscene.dialogue)) missing(where, 'dialogue', cutscene.dialogue);
+    for (const actor of cutscene.actors) {
+      if (!db.sprites.has(actor.sprite)) missing(where, 'sprite', actor.sprite);
+      if (!db.npcs.has(actor.id) && !(actor.id in db.speakers)) errors.push(`${where}: unknown actor "${actor.id}"`);
+    }
+  }
+
   for (const sprite of db.sprites.values()) {
     if (!(sprite.texture in db.assets.spritesheets)) {
       errors.push(`sprite ${sprite.id}: texture "${sprite.texture}" is not in assets.spritesheets`);

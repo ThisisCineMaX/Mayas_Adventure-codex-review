@@ -74,6 +74,18 @@ export function validRaw(): RawContent {
         reveal: { '1': 'reveal_1', '2': 'reveal_2', '3': 'reveal_3' },
       },
     },
+    cutscenes: {
+      'cutscenes/c.json': {
+        id: 'c',
+        background: 'bg',
+        actors: [
+          { id: 'glorp', sprite: 'hero', x: 100, y: 200, facing: 'left', tint: '#8FBF6A' },
+          { id: 'maya', sprite: 'hero', x: 300, y: 200, facing: 'right', scale: 2 },
+        ],
+        dialogue: 'sam',
+        then: 'town',
+      },
+    },
     sprites: {
       'sprites/hero.json': {
         id: 'hero',

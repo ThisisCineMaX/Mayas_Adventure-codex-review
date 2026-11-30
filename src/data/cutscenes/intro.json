@@ -1,0 +1,10 @@
+{
+  "id": "intro",
+  "background": "bg_flat_placeholder",
+  "actors": [
+    { "id": "maya", "sprite": "maya", "x": 200, "y": 250, "facing": "right", "scale": 3 },
+    { "id": "glorp", "sprite": "npc_placeholder", "x": 440, "y": 250, "facing": "left", "tint": "#8FBF6A", "scale": 3 }
+  ],
+  "dialogue": "intro",
+  "then": "town"
+}

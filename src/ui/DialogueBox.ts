@@ -7,13 +7,23 @@ import { latchKeys, type PressLatch } from './pressLatch';
 
 const PANEL = { x: 20, w: GAME_WIDTH - 40, h: 88 };
 const PANEL_Y = GAME_HEIGHT - PANEL.h - 8;
+const PORTRAIT = 64;
+const PORTRAIT_SHIFT = PORTRAIT + 10;
 const TEXT_STYLE = { fontFamily: 'monospace', fontSize: '12px', color: '#F4ECD8', wordWrap: { width: PANEL.w - 24 } };
+
+export type DialogueBoxOptions = {
+  /** Image key of the speaker's portrait, or null for none. */
+  portraitFor?: (speakerId: string) => string | null;
+  /** Called instead of emitting GameEvents.DialogueClosed (cutscenes use this). */
+  onClose?: (payload: DialogueClosed) => void;
+};
 
 /** Bottom-of-screen dialogue: typewriter text, speaker name, choices picked with up/down + Space/E. */
 export class DialogueBox {
   private readonly root: Phaser.GameObjects.Container;
   private readonly name: Phaser.GameObjects.Text;
   private readonly body: Phaser.GameObjects.Text;
+  private readonly portrait: Phaser.GameObjects.Image;
   private readonly choiceTexts: Phaser.GameObjects.Text[] = [];
   private readonly presses: PressLatch;
   private runner: DialogueRunner | null = null;
@@ -21,11 +31,13 @@ export class DialogueBox {
   private shownChars = 0;
   private selected = 0;
   private blipped = 0;
+  private textShift = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly charsPerSecond: number,
     private readonly blipHz: (speakerId: string) => number,
+    private readonly options: DialogueBoxOptions = {},
   ) {
     const panel = scene.add
       .rectangle(PANEL.x, PANEL_Y, PANEL.w, PANEL.h, 0x1a1a1f, 0.94)
@@ -34,7 +46,8 @@ export class DialogueBox {
     const tab = scene.add.rectangle(PANEL.x + 8, PANEL_Y - 14, 150, 16, 0xd9666e).setOrigin(0);
     this.name = scene.add.text(PANEL.x + 14, PANEL_Y - 13, '', { ...TEXT_STYLE, fontStyle: 'bold', color: '#FFFFFF' });
     this.body = scene.add.text(PANEL.x + 12, PANEL_Y + 10, '', TEXT_STYLE);
-    this.root = scene.add.container(0, 0, [panel, tab, this.name, this.body]).setVisible(false);
+    this.portrait = scene.add.image(PANEL.x + 8, PANEL_Y + 12, '__DEFAULT').setOrigin(0).setVisible(false);
+    this.root = scene.add.container(0, 0, [panel, tab, this.name, this.body, this.portrait]).setVisible(false);
     const keyboard = scene.input.keyboard!;
     keyboard.addCapture('SPACE,E,UP,DOWN,W,S');
     this.presses = latchKeys(keyboard, ['SPACE', 'E', 'UP', 'DOWN', 'W', 'S']);
@@ -92,15 +105,26 @@ export class DialogueBox {
     this.selected = 0;
     this.blipped = 0;
     this.name.setText(view.speaker);
+    this.applyPortrait(view.speakerId);
     this.body.setText('');
     this.clearChoices();
+  }
+
+  /** Shows the speaker's 64x64 portrait at the left and shifts the text right; no portrait = full width. */
+  private applyPortrait(speakerId: string): void {
+    const key = this.options.portraitFor?.(speakerId) ?? null;
+    const shift = key ? PORTRAIT_SHIFT : 0;
+    if (key) this.portrait.setTexture(key).setDisplaySize(PORTRAIT, PORTRAIT);
+    this.portrait.setVisible(key !== null);
+    this.body.setX(PANEL.x + 12 + shift).setWordWrapWidth(PANEL.w - 24 - shift);
+    this.textShift = shift;
   }
 
   private renderChoices(): void {
     this.clearChoices();
     const top = this.body.y + this.body.height + 6;
     this.view?.choices.forEach((c, i) => {
-      const t = this.scene.add.text(PANEL.x + 24, top + i * 15, c.text, TEXT_STYLE);
+      const t = this.scene.add.text(PANEL.x + 24 + this.textShift, top + i * 15, c.text, TEXT_STYLE);
       this.choiceTexts.push(t);
       this.root.add(t);
     });
@@ -139,7 +163,8 @@ export class DialogueBox {
     this.view = null;
     this.clearChoices();
     this.root.setVisible(false);
-    this.scene.game.events.emit(GameEvents.DialogueClosed, payload);
+    if (this.options.onClose) this.options.onClose(payload);
+    else this.scene.game.events.emit(GameEvents.DialogueClosed, payload);
   }
 
 }

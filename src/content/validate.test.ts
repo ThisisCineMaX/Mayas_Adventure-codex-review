@@ -8,6 +8,7 @@ const npc = (raw: RawContent) => (raw.npcs as Loose)['npcs/sam.json'];
 const dlg = (raw: RawContent) => (raw.dialogues as Loose)['dialogue/sam.json'];
 const quest = (raw: RawContent) => (raw.quests as Loose)['quests/q.json'];
 const shoot = (raw: RawContent) => (raw.shoots as Loose)['shoots/s.json'];
+const cutscene = (raw: RawContent) => (raw.cutscenes as Loose)['cutscenes/c.json'];
 const sprite = (raw: RawContent) => (raw.sprites as Loose)['sprites/hero.json'];
 
 /** Breaks the fixture with `mutate`, then returns the reference errors. */
@@ -142,5 +143,23 @@ describe('hook data references', () => {
       dlg(r).nodes.after.speaker = 'narrator';
     });
     expect(errors).toEqual([]);
+  });
+
+  describe('cutscenes', () => {
+    it('flags a missing background', () => {
+      expectOne(refErrors((r) => (cutscene(r).background = 'nope')), 'cutscene c: background "nope" is not in assets.images');
+    });
+
+    it('flags a missing actor sprite', () => {
+      expectOne(refErrors((r) => (cutscene(r).actors[0].sprite = 'ghost')), 'missing sprite "ghost"');
+    });
+
+    it('flags an actor who is neither an NPC nor a speaker', () => {
+      expectOne(refErrors((r) => (cutscene(r).actors[0].id = 'bob')), 'unknown actor "bob"');
+    });
+
+    it('flags a missing dialogue', () => {
+      expectOne(refErrors((r) => (cutscene(r).dialogue = 'nobody')), 'missing dialogue "nobody"');
+    });
   });
 });

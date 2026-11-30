@@ -115,4 +115,25 @@ describe('DialogueRunner', () => {
     expect(() => r.advance(5)).toThrow(RangeError); // out of range
     expect(() => r.advance()).toThrow(RangeError); // missing
   });
+
+  describe('intro', () => {
+    it('sets intro_done once, however often it is played, without throwing', () => {
+      const play = () => {
+        const r = new DialogueRunner(db.dialogues.get('intro')!, state, db);
+        let view = r.start();
+        let lines = 1;
+        for (let next = r.advance(view.choices[0]?.index); next; next = r.advance(view.choices[0]?.index)) {
+          view = next;
+          lines++;
+        }
+        expect(view.speakerId).toBe('maya');
+        return lines;
+      };
+      expect(state.flags.intro_done).toBeUndefined();
+      expect(play()).toBeGreaterThanOrEqual(10);
+      expect(state.flags.intro_done).toBe(true);
+      expect(play()).toBeGreaterThanOrEqual(10);
+      expect(Object.keys(state.flags).filter((f) => f === 'intro_done')).toHaveLength(1);
+    });
+  });
 });

@@ -161,6 +161,27 @@ export const SpriteSchema = z.strictObject({
 });
 export type Sprite = z.infer<typeof SpriteSchema>;
 
+export const CutsceneSchema = z.strictObject({
+  id: Id,
+  background: Id,
+  actors: z
+    .array(
+      z.strictObject({
+        id: Id,
+        sprite: Id,
+        x: z.number(),
+        y: z.number(),
+        facing: z.enum(DIRECTIONS),
+        tint: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'tint must be #RRGGBB').optional(),
+        scale: z.number().positive().optional(),
+      }),
+    )
+    .min(1),
+  dialogue: Id,
+  then: z.literal('town'),
+});
+export type Cutscene = z.infer<typeof CutsceneSchema>;
+
 const AssetMap = z.record(Id, Text);
 export const AssetsSchema = z.strictObject({
   images: AssetMap,

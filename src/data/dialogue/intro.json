@@ -1,0 +1,84 @@
+{
+  "id": "intro",
+  "entries": [{ "node": "notice" }],
+  "nodes": {
+    "notice": {
+      "speaker": "maya",
+      "text": "\"Final notice: pay rent or vacate.\" Rude. I can't vacate. I just got comfy.",
+      "next": "notice2"
+    },
+    "notice2": {
+      "speaker": "maya",
+      "text": "\"Landlord will seize your belongings.\" Good luck. I own a chair and a grudge.",
+      "next": "knock"
+    },
+    "knock": {
+      "speaker": "glorp",
+      "text": "Good afternoon, human female. I am Mister Glorp. A normal man from the normal town.",
+      "next": "knock2"
+    },
+    "knock2": {
+      "speaker": "maya",
+      "text": "Come in, Mr. Glorp. Step over the pizza. It's not mine. It's just here.",
+      "next": "job"
+    },
+    "job": {
+      "speaker": "glorp",
+      "text": "I conduct a scientific study of the hooman body. I require portraits. Tasteful ones.",
+      "next": "job2"
+    },
+    "job2": {
+      "speaker": "maya",
+      "text": "Portraits of the human body. Sure. Whose body, specifically?",
+      "next": "job3"
+    },
+    "job3": {
+      "speaker": "glorp",
+      "text": "The most respectable women of town. My species admires respect. And their shapes.",
+      "next": "consent"
+    },
+    "consent": {
+      "speaker": "glorp",
+      "text": "Rule one: each lady must say yes. No yes, no photo. Yes is the whole science.",
+      "next": "pay"
+    },
+    "pay": {
+      "speaker": "glorp",
+      "text": "I pay per photograph. Better photograph, more money. I grade on a scale of ten.",
+      "next": "haggle"
+    },
+    "haggle": {
+      "speaker": "maya",
+      "text": "Per photo, plus a bonus for the good angles. And you cover film. And snacks.",
+      "choices": [
+        { "text": "Ask about the snacks.", "next": "snacks" },
+        { "text": "Skip to the money.", "next": "deal" }
+      ]
+    },
+    "snacks": {
+      "speaker": "glorp",
+      "text": "Snacks, yes. I will bring the crunchy beige squares. Humans love them. I tried.",
+      "next": "deal"
+    },
+    "deal": {
+      "speaker": "maya",
+      "text": "Standard Tuesday. Ladies say yes, I click, you pay. Where do I sign?",
+      "next": "album"
+    },
+    "album": {
+      "speaker": "glorp",
+      "text": "No signature. Take this album. Fill every page. Page one is for Tab. Tab is a lady.",
+      "next": "lead"
+    },
+    "lead": {
+      "speaker": "glorp",
+      "text": "First lead: Samantha, television chef, by the harbor. She is very... well done.",
+      "next": "end"
+    },
+    "end": {
+      "speaker": "maya",
+      "text": "Hot chef, empty album, rent due. Mr. Glorp, you have a photographer.",
+      "effects": [{ "type": "setFlag", "flag": "intro_done" }]
+    }
+  }
+}

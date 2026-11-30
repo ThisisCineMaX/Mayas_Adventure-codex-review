@@ -112,8 +112,12 @@ export class TitleScene extends Phaser.Scene {
     }
   }
 
-  /** Task 5 hooks the intro cutscene in here (when the intro_done flag is not set). */
+  /** The Glorp intro plays until the intro_done flag is set; after that, straight to town. */
   private startGame(): void {
+    if (!getSession().state.flags.intro_done) {
+      this.scene.start('Cutscene', { id: 'intro' });
+      return;
+    }
     this.scene.start('Town');
     this.scene.launch('UI');
   }

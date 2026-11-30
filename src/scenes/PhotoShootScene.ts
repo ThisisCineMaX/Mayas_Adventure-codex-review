@@ -168,9 +168,14 @@ export class PhotoShootScene extends Phaser.Scene {
     const fidget = pose.state === 'fidget' ? 2 : 0;
     this.baguette.setPosition(box.x + box.w / 2 + fidget, box.y + box.h * 0.56 - fidget);
     this.cue.setPosition(box.x + box.w / 2, Math.max(26, box.y - 6)); // never above the screen edge
-    if (pose.state !== this.lastPoseState) {
-      this.lastPoseState = pose.state;
-      this.cue.setText(pose.cue).setScale(1.35);
+    const poseKey = `${pose.state}/${pose.phase}`;
+    if (poseKey !== this.lastPoseState) {
+      this.lastPoseState = poseKey;
+      this.cue
+        .setText(pose.cue)
+        .setFontSize(pose.phase === 'windup' ? '14px' : '18px')
+        .setColor(pose.phase === 'windup' ? '#A9A9B3' : '#FFE066')
+        .setScale(1.35);
       this.tweens.add({ targets: this.cue, scale: 1, duration: 120, ease: 'Back.Out' });
     }
   }

@@ -16,10 +16,10 @@
     "speed": 40
   },
   "poses": [
-    { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [600, 900], "weight": 2, "moves": false },
+    { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [600, 900], "weight": 2, "moves": false, "windup": { "cue": "*licks lips*", "durationMs": [350, 500] } },
     { "state": "fidget", "cue": "*adjusts baguette*", "quality": 0.4, "durationMs": [700, 1200], "weight": 4, "moves": true },
     { "state": "blink", "cue": "–_–", "quality": 0.0, "durationMs": [150, 250], "weight": 2, "moves": false },
-    { "state": "sneeze", "cue": "ACHOO! *flour cloud*", "quality": 0.0, "durationMs": [400, 600], "weight": 1, "moves": false }
+    { "state": "sneeze", "cue": "ACHOO! *flour cloud*", "quality": 0.0, "durationMs": [400, 600], "weight": 1, "moves": false, "windup": { "cue": "*nose twitches*", "durationMs": [300, 450] } }
   ],
   "viewfinder": { "aspect": 1.5, "widths": [420, 330, 240], "speed": 220 },
   "scoring": {

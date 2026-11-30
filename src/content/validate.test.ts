@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { buildContent, type RawContent } from './registry';
+import { validRaw } from './testFixtures';
+import { findReferenceErrors } from './validate';
+
+type Loose = Record<string, any>;
+const npc = (raw: RawContent) => (raw.npcs as Loose)['npcs/sam.json'];
+const dlg = (raw: RawContent) => (raw.dialogues as Loose)['dialogue/sam.json'];
+const quest = (raw: RawContent) => (raw.quests as Loose)['quests/q.json'];
+const shoot = (raw: RawContent) => (raw.shoots as Loose)['shoots/s.json'];
+const sprite = (raw: RawContent) => (raw.sprites as Loose)['sprites/hero.json'];
+
+/** Breaks the fixture with `mutate`, then returns the reference errors. */
+function refErrors(mutate: (raw: RawContent) => void): string[] {
+  const raw = validRaw();
+  mutate(raw);
+  return findReferenceErrors(buildContent(raw));
+}
+
+function expectOne(errors: string[], text: string): void {
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toContain(text);
+}
+
+describe('findReferenceErrors', () => {
+  it('finds nothing in valid content', () => {
+    expect(findReferenceErrors(buildContent(validRaw()))).toEqual([]);
+  });
+
+  it('flags a node next that points at a missing node', () => {
+    expectOne(refErrors((r) => (dlg(r).nodes.hello.next = 'yse')), 'dialogue sam: node "hello" → missing node "yse"');
+  });
+
+  it('flags a choice next that points at a missing node', () => {
+    expectOne(refErrors((r) => (dlg(r).nodes.pitch.choices[0].next = 'nope')), 'missing node "nope"');
+  });
+
+  it('flags an entry that starts at a missing node', () => {
+    expectOne(refErrors((r) => (dlg(r).entries[1].node = 'ghost')), 'missing node "ghost"');
+  });
+
+  it('flags an unknown speaker', () => {
+    expectOne(refErrors((r) => (dlg(r).nodes.hello.speaker = 'bob')), 'unknown speaker "bob"');
+  });
+
+  it('flags an NPC with a missing dialogue', () => {
+    expectOne(refErrors((r) => (npc(r).dialogue = 'nobody')), 'missing dialogue "nobody"');
+  });
+
+  it('flags an NPC with a missing sprite', () => {
+    expectOne(refErrors((r) => (npc(r).sprite = 'ghost')), 'missing sprite "ghost"');
+  });
+
+  it('flags a quest with a missing giver', () => {
+    expectOne(refErrors((r) => (quest(r).giver = 'nobody')), 'missing NPC "nobody"');
+  });
+
+  it('flags startQuest and startShoot naming missing ids', () => {
+    const errors = refErrors((r) => {
+      dlg(r).nodes.yes.effects = [
+        { type: 'startQuest', quest: 'nope_q' },
+        { type: 'startShoot', shoot: 'nope_s' },
+      ];
+    });
+    expect(errors).toHaveLength(2);
+    expect(errors.join('\n')).toContain('missing quest "nope_q"');
+    expect(errors.join('\n')).toContain('missing shoot "nope_s"');
+  });
+
+  it('flags questDone, questAt and shootStars naming missing ids', () => {
+    const errors = refErrors((r) => {
+      dlg(r).entries[0].if = [
+        { type: 'questDone', quest: 'x_q' },
+        { type: 'questAt', quest: 'y_q', step: 'a' },
+        { type: 'shootStars', shoot: 'z_s', min: 1 },
+      ];
+    });
+    expect(errors).toHaveLength(3);
+    expect(errors.join('\n')).toContain('missing quest "x_q"');
+    expect(errors.join('\n')).toContain('missing quest "y_q"');
+    expect(errors.join('\n')).toContain('missing shoot "z_s"');
+  });
+
+  it('flags questAt naming a step the quest lacks', () => {
+    expectOne(
+      refErrors((r) => (dlg(r).entries[0].if = [{ type: 'questAt', quest: 'q', step: 'zzz' }])),
+      'quest "q" has no step "zzz"',
+    );
+  });
+
+  it('checks conditions inside quest steps too', () => {
+    expectOne(refErrors((r) => (quest(r).steps[1].completeWhen[0].shoot = 'gone')), 'missing shoot "gone"');
+  });
+
+  it('flags a sprite texture that is not a spritesheet asset', () => {
+    expectOne(refErrors((r) => (sprite(r).texture = 'nope_tex')), 'texture "nope_tex" is not in assets.spritesheets');
+  });
+
+  it('flags a shoot background that is not an image asset', () => {
+    expectOne(refErrors((r) => (shoot(r).background = 'nope_bg')), 'background "nope_bg" is not in assets.images');
+  });
+
+  it('flags a shoot with a missing NPC or subject sprite', () => {
+    expectOne(refErrors((r) => (shoot(r).npc = 'nobody')), 'missing NPC "nobody"');
+    expectOne(refErrors((r) => (shoot(r).subject.sprite = 'ghost')), 'missing sprite "ghost"');
+  });
+});

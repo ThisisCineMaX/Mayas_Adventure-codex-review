@@ -1,0 +1,74 @@
+{
+  "id": "samantha",
+  "entries": [
+    { "if": [{ "type": "questDone", "quest": "samantha_hot_buns" }], "node": "after" },
+    { "if": [{ "type": "flag", "flag": "samantha_agreed" }], "node": "ready" },
+    { "node": "hello" }
+  ],
+  "nodes": {
+    "hello": {
+      "speaker": "samantha",
+      "text": "Camera girl! My cookbook \"Hot Buns\" needs a cover and my photographer fainted.",
+      "next": "hello2"
+    },
+    "hello2": {
+      "speaker": "maya",
+      "text": "From the heat of the kitchen?",
+      "next": "hello3"
+    },
+    "hello3": {
+      "speaker": "samantha",
+      "text": "From the heat of ME. I posed in nothing but an apron. He went down like a soufflé.",
+      "next": "pitch"
+    },
+    "pitch": {
+      "speaker": "maya",
+      "text": "I've shot a countess in a bathtub of beans. I don't faint.",
+      "choices": [
+        { "text": "Apron only? I'm in.", "next": "yes", "if": [{ "type": "notFlag", "flag": "samantha_agreed" }] },
+        { "text": "Keep the oven mitts on.", "next": "bye" }
+      ]
+    },
+    "yes": {
+      "speaker": "samantha",
+      "text": "Darling, the apron is negotiable. The baguette stays. It's load-bearing.",
+      "effects": [
+        { "type": "setFlag", "flag": "samantha_agreed" },
+        { "type": "startQuest", "quest": "samantha_hot_buns" }
+      ],
+      "next": "go"
+    },
+    "go": {
+      "speaker": "samantha",
+      "text": "Yes, I want this. Make me look edible!",
+      "effects": [{ "type": "startShoot", "shoot": "samantha_hot_buns" }]
+    },
+    "bye": {
+      "speaker": "samantha",
+      "text": "Coward. I'll be here. Marinating."
+    },
+    "ready": {
+      "speaker": "samantha",
+      "text": "I'm oiled, I'm basted, I'm ready. Shoot me before I caramelize!",
+      "effects": [{ "type": "startShoot", "shoot": "samantha_hot_buns" }]
+    },
+    "after": {
+      "speaker": "samantha",
+      "text": "The publisher printed a million copies. The baguette has an agent now.",
+      "next": "after2"
+    },
+    "after2": {
+      "speaker": "maya",
+      "text": "Want a retake? I can get your good side. All of them.",
+      "choices": [
+        { "text": "Retake.", "next": "retake" },
+        { "text": "Enjoy the fame.", "next": null }
+      ]
+    },
+    "retake": {
+      "speaker": "samantha",
+      "text": "Bring the camera. I'll bring the whipped cream.",
+      "effects": [{ "type": "startShoot", "shoot": "samantha_hot_buns" }]
+    }
+  }
+}

@@ -1,0 +1,161 @@
+import { z } from 'zod';
+
+/** Zod schemas for every content file in src/data/. Formats are documented in CLAUDE.md. */
+
+export const DIRECTIONS = ['down', 'up', 'left', 'right'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+const Id = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case');
+const Text = z.string().min(1);
+const Unit = z.number().min(0).max(1);
+const Point = z.strictObject({ x: z.number(), y: z.number() });
+
+export const ConditionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('flag'), flag: Id }),
+  z.strictObject({ type: z.literal('notFlag'), flag: Id }),
+  z.strictObject({ type: z.literal('questActive'), quest: Id }),
+  z.strictObject({ type: z.literal('questAt'), quest: Id, step: Id }),
+  z.strictObject({ type: z.literal('questDone'), quest: Id }),
+  z.strictObject({ type: z.literal('shootStars'), shoot: Id, min: z.number().int().min(0).max(3) }),
+]);
+export type Condition = z.infer<typeof ConditionSchema>;
+
+export const EffectSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('setFlag'), flag: Id }),
+  z.strictObject({ type: z.literal('clearFlag'), flag: Id }),
+  z.strictObject({ type: z.literal('startQuest'), quest: Id }),
+  z.strictObject({ type: z.literal('startShoot'), shoot: Id }),
+]);
+export type Effect = z.infer<typeof EffectSchema>;
+
+const Conditions = z.array(ConditionSchema).optional();
+const Effects = z.array(EffectSchema).optional();
+
+export const NpcSchema = z.strictObject({
+  id: Id,
+  name: Text,
+  role: z.enum(['target', 'townsfolk']),
+  sprite: Id,
+  tint: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'tint must be #RRGGBB').optional(),
+  dialogue: Id,
+});
+export type Npc = z.infer<typeof NpcSchema>;
+
+const ChoiceSchema = z.strictObject({ text: Text, next: Id.nullable(), if: Conditions });
+
+export const DialogueNodeSchema = z
+  .strictObject({
+    speaker: Id,
+    text: Text,
+    effects: Effects,
+    next: Id.optional(),
+    choices: z.array(ChoiceSchema).min(1).optional(),
+  })
+  .refine((n) => !(n.next !== undefined && n.choices !== undefined), {
+    message: 'a node has at most one of "next" or "choices"',
+  });
+export type DialogueNode = z.infer<typeof DialogueNodeSchema>;
+
+export const DialogueSchema = z.strictObject({
+  id: Id,
+  entries: z.array(z.strictObject({ if: Conditions, node: Id })).min(1),
+  nodes: z.record(Id, DialogueNodeSchema),
+});
+export type Dialogue = z.infer<typeof DialogueSchema>;
+
+export const QuestSchema = z.strictObject({
+  id: Id,
+  title: Text,
+  giver: Id,
+  steps: z
+    .array(
+      z.strictObject({
+        id: Id,
+        hint: Text,
+        completeWhen: z.array(ConditionSchema).min(1),
+        onComplete: Effects,
+      }),
+    )
+    .min(1),
+});
+export type Quest = z.infer<typeof QuestSchema>;
+
+const PoseSchema = z.strictObject({
+  state: Id,
+  cue: Text,
+  quality: Unit,
+  durationMs: z
+    .tuple([z.number().positive(), z.number().positive()])
+    .refine(([min, max]) => min <= max, { message: 'durationMs is [min, max] with min <= max' }),
+  weight: z.number().positive(),
+  moves: z.boolean(),
+});
+
+export const ShootSchema = z.strictObject({
+  id: Id,
+  npc: Id,
+  background: Id,
+  shots: z.number().int().min(1),
+  subject: z.strictObject({
+    sprite: Id,
+    scale: z.number().positive(),
+    box: z.strictObject({ w: z.number().positive(), h: z.number().positive() }),
+    focus: Point,
+    path: z.array(Point).min(1),
+    speed: z.number().min(0),
+  }),
+  poses: z.array(PoseSchema).min(1),
+  viewfinder: z.strictObject({
+    aspect: z.number().positive(),
+    widths: z.array(z.number().positive()).min(1),
+    speed: z.number().positive(),
+  }),
+  scoring: z.strictObject({
+    weights: z.strictObject({ framing: z.number().min(0), timing: z.number().min(0) }),
+    framing: z.strictObject({
+      thirds: z.number().min(0),
+      fill: z.number().min(0),
+      idealFill: z.number().gt(0).max(1),
+    }),
+    thresholds: z
+      .strictObject({ two: Unit, three: Unit })
+      .refine((t) => t.two < t.three, { message: 'thresholds.two must be below thresholds.three' }),
+  }),
+  reviews: z.strictObject({ '0': Text, '1': Text, '2': Text, '3': Text }),
+});
+export type Shoot = z.infer<typeof ShootSchema>;
+
+export const SpriteSchema = z.strictObject({
+  id: Id,
+  texture: Id,
+  frameWidth: z.number().int().positive(),
+  frameHeight: z.number().int().positive(),
+  body: z.strictObject({
+    w: z.number().positive(),
+    h: z.number().positive(),
+    offsetX: z.number(),
+    offsetY: z.number(),
+  }),
+  animations: z.record(
+    z.string().regex(/^[a-z]+-(down|up|left|right)$/, 'animation names are <action>-<down|up|left|right>'),
+    z.strictObject({ frames: z.array(z.number().int().min(0)).min(1), fps: z.number().positive() }),
+  ),
+});
+export type Sprite = z.infer<typeof SpriteSchema>;
+
+const AssetMap = z.record(Id, Text);
+export const AssetsSchema = z.strictObject({
+  images: AssetMap,
+  spritesheets: AssetMap,
+  tilesets: AssetMap,
+  tilemaps: AssetMap,
+});
+export type Assets = z.infer<typeof AssetsSchema>;
+
+export const TuningSchema = z.strictObject({
+  player: z.strictObject({ walkSpeed: z.number().positive() }),
+  interact: z.strictObject({ range: z.number().positive() }),
+  dialogue: z.strictObject({ charsPerSecond: z.number().positive() }),
+  shoot: z.strictObject({ flashMs: z.number().min(0), reviewHoldMs: z.number().min(0) }),
+});
+export type Tuning = z.infer<typeof TuningSchema>;

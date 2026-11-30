@@ -1,0 +1,15 @@
+{
+  "player": {
+    "walkSpeed": 90
+  },
+  "interact": {
+    "range": 28
+  },
+  "dialogue": {
+    "charsPerSecond": 45
+  },
+  "shoot": {
+    "flashMs": 120,
+    "reviewHoldMs": 900
+  }
+}

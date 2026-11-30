@@ -1,0 +1,74 @@
+{
+  "id": "maya",
+  "texture": "maya_placeholder",
+  "frameWidth": 48,
+  "frameHeight": 64,
+  "body": {
+    "w": 20,
+    "h": 10,
+    "offsetX": 14,
+    "offsetY": 52
+  },
+  "animations": {
+    "idle-down": {
+      "frames": [
+        0
+      ],
+      "fps": 1
+    },
+    "walk-down": {
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fps": 8
+    },
+    "idle-up": {
+      "frames": [
+        5
+      ],
+      "fps": 1
+    },
+    "walk-up": {
+      "frames": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 8
+    },
+    "idle-left": {
+      "frames": [
+        10
+      ],
+      "fps": 1
+    },
+    "walk-left": {
+      "frames": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "fps": 8
+    },
+    "idle-right": {
+      "frames": [
+        15
+      ],
+      "fps": 1
+    },
+    "walk-right": {
+      "frames": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "fps": 8
+    }
+  }
+}

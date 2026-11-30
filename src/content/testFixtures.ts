@@ -1,0 +1,97 @@
+import type { RawContent } from './registry';
+
+/** A minimal, fully valid content set for tests. Each call returns a fresh deep copy. */
+export function validRaw(): RawContent {
+  return structuredClone({
+    npcs: {
+      'npcs/sam.json': { id: 'sam', name: 'Sam', role: 'target', sprite: 'hero', tint: '#FF00AA', dialogue: 'sam' },
+    },
+    dialogues: {
+      'dialogue/sam.json': {
+        id: 'sam',
+        entries: [{ if: [{ type: 'questDone', quest: 'q' }], node: 'after' }, { node: 'hello' }],
+        nodes: {
+          hello: { speaker: 'sam', text: 'Hi.', next: 'pitch' },
+          pitch: {
+            speaker: 'maya',
+            text: 'Pose?',
+            choices: [
+              { text: 'Yes', next: 'yes', if: [{ type: 'notFlag', flag: 'agreed' }] },
+              { text: 'No', next: null },
+            ],
+          },
+          yes: {
+            speaker: 'sam',
+            text: 'Fine.',
+            effects: [
+              { type: 'setFlag', flag: 'agreed' },
+              { type: 'startQuest', quest: 'q' },
+              { type: 'startShoot', shoot: 's' },
+            ],
+          },
+          after: { speaker: 'glorp', text: 'Done.' },
+        },
+      },
+    },
+    quests: {
+      'quests/q.json': {
+        id: 'q',
+        title: 'Q',
+        giver: 'sam',
+        steps: [
+          { id: 'a', hint: 'Do a.', completeWhen: [{ type: 'flag', flag: 'a_done' }], onComplete: [{ type: 'setFlag', flag: 'after_a' }] },
+          { id: 'b', hint: 'Do b.', completeWhen: [{ type: 'shootStars', shoot: 's', min: 1 }] },
+        ],
+      },
+    },
+    shoots: {
+      'shoots/s.json': {
+        id: 's',
+        npc: 'sam',
+        background: 'bg',
+        shots: 3,
+        subject: {
+          sprite: 'hero',
+          scale: 3,
+          box: { w: 72, h: 168 },
+          focus: { x: 36, y: 30 },
+          path: [{ x: 100, y: 100 }, { x: 200, y: 100 }],
+          speed: 40,
+        },
+        poses: [
+          { state: 'pose', cue: 'POSE', quality: 1, durationMs: [900, 1400], weight: 3, moves: false },
+          { state: 'blink', cue: '-_-', quality: 0, durationMs: [150, 250], weight: 1, moves: true },
+        ],
+        viewfinder: { aspect: 1.5, widths: [360, 260, 180], speed: 220 },
+        scoring: {
+          weights: { framing: 0.5, timing: 0.5 },
+          framing: { thirds: 0.5, fill: 0.5, idealFill: 0.4 },
+          thresholds: { two: 0.6, three: 0.82 },
+        },
+        reviews: { '0': 'zero', '1': 'one', '2': 'two', '3': 'three' },
+      },
+    },
+    sprites: {
+      'sprites/hero.json': {
+        id: 'hero',
+        texture: 'hero_tex',
+        frameWidth: 48,
+        frameHeight: 64,
+        body: { w: 20, h: 10, offsetX: 14, offsetY: 52 },
+        animations: { 'idle-down': { frames: [0], fps: 1 }, 'walk-down': { frames: [1, 2], fps: 8 } },
+      },
+    },
+    assets: {
+      images: { bg: 'assets/bg.png' },
+      spritesheets: { hero_tex: 'assets/hero.png' },
+      tilesets: { tiles: 'assets/tiles.png' },
+      tilemaps: { map: 'assets/map.json' },
+    },
+    tuning: {
+      player: { walkSpeed: 90 },
+      interact: { range: 28 },
+      dialogue: { charsPerSecond: 45 },
+      shoot: { flashMs: 120, reviewHoldMs: 900 },
+    },
+  });
+}

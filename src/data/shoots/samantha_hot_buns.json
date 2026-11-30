@@ -1,0 +1,36 @@
+{
+  "id": "samantha_hot_buns",
+  "npc": "samantha",
+  "background": "bg_pier_placeholder",
+  "shots": 3,
+  "subject": {
+    "sprite": "npc_placeholder",
+    "scale": 3,
+    "box": { "w": 72, "h": 168 },
+    "focus": { "x": 36, "y": 30 },
+    "path": [
+      { "x": 180, "y": 190 },
+      { "x": 460, "y": 200 },
+      { "x": 320, "y": 170 }
+    ],
+    "speed": 40
+  },
+  "poses": [
+    { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [900, 1400], "weight": 3, "moves": false },
+    { "state": "fidget", "cue": "*adjusts baguette*", "quality": 0.5, "durationMs": [600, 1000], "weight": 2, "moves": true },
+    { "state": "blink", "cue": "–_–", "quality": 0.0, "durationMs": [150, 250], "weight": 2, "moves": false },
+    { "state": "sneeze", "cue": "ACHOO! *flour cloud*", "quality": 0.0, "durationMs": [400, 600], "weight": 1, "moves": false }
+  ],
+  "viewfinder": { "aspect": 1.5, "widths": [360, 260, 180], "speed": 220 },
+  "scoring": {
+    "weights": { "framing": 0.5, "timing": 0.5 },
+    "framing": { "thirds": 0.5, "fill": 0.5, "idealFill": 0.4 },
+    "thresholds": { "two": 0.6, "three": 0.82 }
+  },
+  "reviews": {
+    "0": "You photographed a pier. My planet has piers. Unpaid.",
+    "1": "A human female and a bread. Which one is the food? Unclear. Paid anyway.",
+    "2": "Exquisite. The baguette placement suggests an advanced civilization.",
+    "3": "MAGNIFICENT. I have unzipped one layer of my human suit in her honor."
+  }
+}

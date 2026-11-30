@@ -1,0 +1,13 @@
+{
+  "id": "samantha_hot_buns",
+  "title": "Hot Buns",
+  "giver": "samantha",
+  "steps": [
+    {
+      "id": "shoot",
+      "hint": "Samantha wants a cookbook cover. Catch her mid-smolder, baguette and all.",
+      "completeWhen": [{ "type": "shootStars", "shoot": "samantha_hot_buns", "min": 1 }],
+      "onComplete": [{ "type": "setFlag", "flag": "samantha_hot_buns_shot" }]
+    }
+  ]
+}

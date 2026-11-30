@@ -1,0 +1,15 @@
+{
+  "images": {
+    "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png"
+  },
+  "spritesheets": {
+    "maya_placeholder": "assets/sprites/maya_placeholder.png",
+    "npc_placeholder": "assets/sprites/npc_placeholder.png"
+  },
+  "tilesets": {
+    "harbor_placeholder": "assets/tilesets/harbor_placeholder.png"
+  },
+  "tilemaps": {
+    "old_harbor": "assets/maps/old_harbor.json"
+  }
+}

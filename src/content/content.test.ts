@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { loadContent } from './registry';
+import { findReferenceErrors } from './validate';
+
+// Guards every real file in src/data/. A content edit is done when this passes.
+describe('real content', () => {
+  it('real content loads', () => {
+    expect(() => loadContent()).not.toThrow();
+  });
+
+  it('real content has no broken references', () => {
+    expect(findReferenceErrors(loadContent())).toEqual([]);
+  });
+});

@@ -8,9 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest",
-    "check": "tsc --noEmit && vitest run --passWithNoTests"
+    "test": "node scripts/vitest.mjs run --passWithNoTests",
+    "test:watch": "node scripts/vitest.mjs",
+    "check": "tsc --noEmit && node scripts/vitest.mjs run --passWithNoTests"
   },
   "dependencies": {
     "phaser": "^4.2.1",

@@ -1,0 +1,96 @@
+import { SPEAKERS, type ContentDb } from './registry';
+import type { Condition, Effect } from './schema';
+
+/**
+ * Cross-file checks the schemas can't do on their own: every id one file names must exist.
+ * Returns one readable message per broken reference ([] when everything resolves).
+ */
+export function findReferenceErrors(db: ContentDb): string[] {
+  const errors: string[] = [];
+  const missing = (where: string, kind: string, id: string) => errors.push(`${where}: missing ${kind} "${id}"`);
+
+  const checkConditions = (where: string, conditions: Condition[] | undefined) => {
+    for (const c of conditions ?? []) {
+      switch (c.type) {
+        case 'flag':
+        case 'notFlag':
+          break;
+        case 'questActive':
+        case 'questDone':
+          if (!db.quests.has(c.quest)) missing(where, 'quest', c.quest);
+          break;
+        case 'questAt': {
+          const quest = db.quests.get(c.quest);
+          if (!quest) missing(where, 'quest', c.quest);
+          else if (!quest.steps.some((s) => s.id === c.step)) {
+            errors.push(`${where}: quest "${c.quest}" has no step "${c.step}"`);
+          }
+          break;
+        }
+        case 'shootStars':
+          if (!db.shoots.has(c.shoot)) missing(where, 'shoot', c.shoot);
+          break;
+      }
+    }
+  };
+
+  const checkEffects = (where: string, effects: Effect[] | undefined) => {
+    for (const e of effects ?? []) {
+      if (e.type === 'startQuest' && !db.quests.has(e.quest)) missing(where, 'quest', e.quest);
+      if (e.type === 'startShoot' && !db.shoots.has(e.shoot)) missing(where, 'shoot', e.shoot);
+    }
+  };
+
+  for (const npc of db.npcs.values()) {
+    const where = `npc ${npc.id}`;
+    if (!db.dialogues.has(npc.dialogue)) missing(where, 'dialogue', npc.dialogue);
+    if (!db.sprites.has(npc.sprite)) missing(where, 'sprite', npc.sprite);
+  }
+
+  for (const dialogue of db.dialogues.values()) {
+    const where = `dialogue ${dialogue.id}`;
+    const hasNode = (id: string) => id in dialogue.nodes;
+    dialogue.entries.forEach((entry, i) => {
+      checkConditions(`${where}: entry ${i}`, entry.if);
+      if (!hasNode(entry.node)) errors.push(`${where}: entry ${i} → missing node "${entry.node}"`);
+    });
+    for (const [nodeId, node] of Object.entries(dialogue.nodes)) {
+      const at = `${where}: node "${nodeId}"`;
+      if (!db.npcs.has(node.speaker) && !(node.speaker in SPEAKERS)) {
+        errors.push(`${at}: unknown speaker "${node.speaker}"`);
+      }
+      if (node.next !== undefined && !hasNode(node.next)) errors.push(`${at} → missing node "${node.next}"`);
+      for (const choice of node.choices ?? []) {
+        if (choice.next !== null && !hasNode(choice.next)) errors.push(`${at} → missing node "${choice.next}"`);
+        checkConditions(at, choice.if);
+      }
+      checkEffects(at, node.effects);
+    }
+  }
+
+  for (const quest of db.quests.values()) {
+    const where = `quest ${quest.id}`;
+    if (!db.npcs.has(quest.giver)) missing(where, 'NPC', quest.giver);
+    for (const step of quest.steps) {
+      checkConditions(`${where}: step "${step.id}"`, step.completeWhen);
+      checkEffects(`${where}: step "${step.id}"`, step.onComplete);
+    }
+  }
+
+  for (const shoot of db.shoots.values()) {
+    const where = `shoot ${shoot.id}`;
+    if (!db.npcs.has(shoot.npc)) missing(where, 'NPC', shoot.npc);
+    if (!db.sprites.has(shoot.subject.sprite)) missing(where, 'sprite', shoot.subject.sprite);
+    if (!(shoot.background in db.assets.images)) {
+      errors.push(`${where}: background "${shoot.background}" is not in assets.images`);
+    }
+  }
+
+  for (const sprite of db.sprites.values()) {
+    if (!(sprite.texture in db.assets.spritesheets)) {
+      errors.push(`sprite ${sprite.id}: texture "${sprite.texture}" is not in assets.spritesheets`);
+    }
+  }
+
+  return errors;
+}

@@ -22,6 +22,7 @@ export const ConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('questDone'), quest: Id }),
   z.strictObject({ type: z.literal('shootStars'), shoot: Id, min: z.number().int().min(0).max(3) }),
   z.strictObject({ type: z.literal('hasItem'), item: Id, count: z.number().int().min(1).optional() }),
+  z.strictObject({ type: z.literal('hearts'), npc: Id, min: z.number().int().min(0).max(5) }),
 ]);
 export type Condition = z.infer<typeof ConditionSchema>;
 
@@ -33,6 +34,8 @@ export const EffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('addMoney'), amount: z.number().int() }),
   z.strictObject({ type: z.literal('giveItem'), item: Id, count: z.number().int().min(1).optional() }),
   z.strictObject({ type: z.literal('takeItem'), item: Id, count: z.number().int().min(1).optional() }),
+  /** Whole hearts (may be negative); the state stores points. */
+  z.strictObject({ type: z.literal('addHearts'), npc: Id, amount: z.number().int() }),
 ]);
 export type Effect = z.infer<typeof EffectSchema>;
 
@@ -50,6 +53,8 @@ export const NpcSchema = z.strictObject({
   blip: Blip.optional(),
   /** Album-only targets and shoot targets get a page: `order` sorts pages, `teaser` shows while locked. */
   album: z.strictObject({ order: z.number().int(), teaser: Text }).optional(),
+  /** Item ids this NPC loves, likes or hates as gifts; anything else is neutral. */
+  gifts: z.strictObject({ loved: z.array(Id).optional(), liked: z.array(Id).optional(), hated: z.array(Id).optional() }).optional(),
 });
 export type Npc = z.infer<typeof NpcSchema>;
 
@@ -251,6 +256,16 @@ export const TuningSchema = z.strictObject({
   }),
   /** Town HUD and overlay feel, in ms. */
   hud: z.strictObject({ moneyCountMs: Ms, moneyBumpMs: Ms, toastMs: z.number().positive() }),
+  /** Hearts economy: points per heart, the cap in hearts, and points per gift kind and daily chat. */
+  hearts: z.strictObject({
+    pointsPerHeart: z.number().int().positive(),
+    max: z.number().int().positive(),
+    loved: z.number().int(),
+    liked: z.number().int(),
+    neutral: z.number().int(),
+    hated: z.number().int(),
+    chat: z.number().int(),
+  }),
 });
 export type Tuning = z.infer<typeof TuningSchema>;
 

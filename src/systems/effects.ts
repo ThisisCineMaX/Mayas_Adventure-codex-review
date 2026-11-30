@@ -11,7 +11,7 @@ export type EffectRequests = { startShoot: string | null };
 export function applyEffects(state: GameState, effects: Effect[] | undefined, db: ContentDb): EffectRequests {
   const requests: EffectRequests = { startShoot: null };
   for (const effect of effects ?? []) {
-    applyStateEffect(state, effect);
+    applyStateEffect(state, effect, db);
     if (effect.type === 'startShoot') requests.startShoot = effect.shoot;
   }
   updateQuests(state, db);

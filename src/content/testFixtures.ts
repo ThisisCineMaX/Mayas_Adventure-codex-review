@@ -4,7 +4,7 @@ import type { RawContent } from './registry';
 export function validRaw(): RawContent {
   return structuredClone({
     npcs: {
-      'npcs/sam.json': { id: 'sam', name: 'Sam', role: 'target', sprite: 'hero', tint: '#FF00AA', dialogue: 'sam' },
+      'npcs/sam.json': { id: 'sam', name: 'Sam', role: 'target', sprite: 'hero', tint: '#FF00AA', dialogue: 'sam', gifts: { loved: ['coffee'] } },
     },
     dialogues: {
       'dialogue/sam.json': {
@@ -133,6 +133,7 @@ export function validRaw(): RawContent {
         hintBlinkMs: 520,
       },
       hud: { moneyCountMs: 600, moneyBumpMs: 260, toastMs: 1100 },
+      hearts: { pointsPerHeart: 100, max: 5, loved: 40, liked: 15, neutral: 5, hated: -20, chat: 5 },
     },
     speakers: {
       maya: { name: 'Maya', portrait: 'portrait_maya', blip: 560 },

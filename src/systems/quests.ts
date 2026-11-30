@@ -14,7 +14,7 @@ export function updateQuests(state: GameState, db: ContentDb): void {
       if (progress.done) continue;
       const step = db.quests.get(questId)?.steps[progress.step];
       if (!step || !checkAll(state, step.completeWhen, db)) continue;
-      for (const effect of step.onComplete ?? []) applyStateEffect(state, effect);
+      for (const effect of step.onComplete ?? []) applyStateEffect(state, effect, db);
       const stepCount = db.quests.get(questId)?.steps.length ?? 0;
       if (progress.step + 1 >= stepCount) progress.done = true;
       else progress.step += 1;

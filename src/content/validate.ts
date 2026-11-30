@@ -38,6 +38,9 @@ export function findReferenceErrors(db: ContentDb): string[] {
         case 'hasItem':
           if (!db.items.has(c.item)) missing(where, 'item', c.item);
           break;
+        case 'hearts':
+          if (!db.npcs.has(c.npc)) missing(where, 'NPC', c.npc);
+          break;
       }
     }
   };
@@ -46,6 +49,7 @@ export function findReferenceErrors(db: ContentDb): string[] {
     for (const e of effects ?? []) {
       if (e.type === 'startQuest' && !db.quests.has(e.quest)) missing(where, 'quest', e.quest);
       if (e.type === 'startShoot' && !db.shoots.has(e.shoot)) missing(where, 'shoot', e.shoot);
+      if (e.type === 'addHearts' && !db.npcs.has(e.npc)) missing(where, 'NPC', e.npc);
       if ((e.type === 'giveItem' || e.type === 'takeItem') && !db.items.has(e.item)) missing(where, 'item', e.item);
     }
   };

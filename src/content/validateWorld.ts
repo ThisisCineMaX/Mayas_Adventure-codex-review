@@ -8,5 +8,12 @@ export function findWorldReferenceErrors(db: ContentDb): string[] {
       errors.push(`item ${item.id}: icon "${item.icon}" is not in assets.images`);
     }
   }
+  for (const npc of db.npcs.values()) {
+    for (const [kind, ids] of Object.entries(npc.gifts ?? {})) {
+      for (const id of ids) {
+        if (!db.items.has(id)) errors.push(`npc ${npc.id}: gifts.${kind} names missing item "${id}"`);
+      }
+    }
+  }
   return errors;
 }

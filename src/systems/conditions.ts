@@ -1,5 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import type { Condition } from '../content/schema';
+import { heartsOf } from './hearts';
 import { itemCount } from './inventory';
 import type { GameState } from './state';
 
@@ -26,6 +27,8 @@ export function checkCondition(state: GameState, cond: Condition, db: ContentDb)
     }
     case 'hasItem':
       return itemCount(state, cond.item) >= (cond.count ?? 1);
+    case 'hearts':
+      return heartsOf(state, db, cond.npc) >= cond.min;
   }
 }
 

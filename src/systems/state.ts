@@ -1,4 +1,6 @@
+import type { ContentDb } from '../content/registry';
 import type { Effect, World } from '../content/schema';
+import { addHeartPoints } from './hearts';
 import { addItem, removeItem } from './inventory';
 
 export type Stars = 0 | 1 | 2 | 3;
@@ -41,7 +43,7 @@ export function createState(world?: World): GameState {
 }
 
 /** Applies one effect's state change. Requests like startShoot change no state and are ignored here. */
-export function applyStateEffect(state: GameState, effect: Effect): void {
+export function applyStateEffect(state: GameState, effect: Effect, db: ContentDb): void {
   switch (effect.type) {
     case 'setFlag':
       state.flags[effect.flag] = true;
@@ -60,6 +62,9 @@ export function applyStateEffect(state: GameState, effect: Effect): void {
       break;
     case 'takeItem':
       removeItem(state, effect.item, effect.count ?? 1);
+      break;
+    case 'addHearts':
+      addHeartPoints(state, db, effect.npc, effect.amount * db.tuning.hearts.pointsPerHeart);
       break;
     case 'startShoot':
       break;

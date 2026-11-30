@@ -1,0 +1,10 @@
+{
+  "id": "glorp",
+  "name": "Mr. Glorp",
+  "role": "townsfolk",
+  "sprite": "npc_placeholder",
+  "tint": "#8FBF6A",
+  "dialogue": "glorp",
+  "portrait": "portrait_glorp",
+  "blip": 110
+}

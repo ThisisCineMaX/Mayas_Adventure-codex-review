@@ -1,4 +1,5 @@
 import type { ContentDb } from './registry';
+import { conditionErrors, effectErrors } from './validateRules';
 import { findWorldReferenceErrors } from './validateWorld';
 import type { Condition, Effect } from './schema';
 
@@ -14,46 +15,9 @@ export function findReferenceErrors(db: ContentDb): string[] {
   const errors: string[] = [];
   const missing = (where: string, kind: string, id: string) => errors.push(`${where}: missing ${kind} "${id}"`);
 
-  const checkConditions = (where: string, conditions: Condition[] | undefined) => {
-    for (const c of conditions ?? []) {
-      switch (c.type) {
-        case 'flag':
-        case 'notFlag':
-          break;
-        case 'questActive':
-        case 'questDone':
-          if (!db.quests.has(c.quest)) missing(where, 'quest', c.quest);
-          break;
-        case 'questAt': {
-          const quest = db.quests.get(c.quest);
-          if (!quest) missing(where, 'quest', c.quest);
-          else if (!quest.steps.some((s) => s.id === c.step)) {
-            errors.push(`${where}: quest "${c.quest}" has no step "${c.step}"`);
-          }
-          break;
-        }
-        case 'shootStars':
-          if (!db.shoots.has(c.shoot)) missing(where, 'shoot', c.shoot);
-          break;
-        case 'hasItem':
-          if (!db.items.has(c.item)) missing(where, 'item', c.item);
-          break;
-        case 'hearts':
-          if (!db.npcs.has(c.npc)) missing(where, 'NPC', c.npc);
-          break;
-      }
-    }
-  };
-
-  const checkEffects = (where: string, effects: Effect[] | undefined) => {
-    for (const e of effects ?? []) {
-      if (e.type === 'startQuest' && !db.quests.has(e.quest)) missing(where, 'quest', e.quest);
-      if (e.type === 'startShoot' && !db.shoots.has(e.shoot)) missing(where, 'shoot', e.shoot);
-      if (e.type === 'openShop' && !db.shops.has(e.shop)) missing(where, 'shop', e.shop);
-      if (e.type === 'addHearts' && !db.npcs.has(e.npc)) missing(where, 'NPC', e.npc);
-      if ((e.type === 'giveItem' || e.type === 'takeItem') && !db.items.has(e.item)) missing(where, 'item', e.item);
-    }
-  };
+  const checkConditions = (where: string, conditions: Condition[] | undefined) =>
+    errors.push(...conditionErrors(db, where, conditions));
+  const checkEffects = (where: string, effects: Effect[] | undefined) => errors.push(...effectErrors(db, where, effects));
 
   for (const npc of db.npcs.values()) {
     const where = `npc ${npc.id}`;
@@ -135,8 +99,9 @@ export function findReferenceErrors(db: ContentDb): string[] {
     }
   }
 
-  for (const required of ['maya', 'glorp']) {
-    if (!(required in db.speakers)) errors.push(`speakers.json: missing built-in speaker "${required}"`);
+  if (!('maya' in db.speakers)) errors.push('speakers.json: missing built-in speaker "maya"');
+  if (!('glorp' in db.speakers) && !db.npcs.has('glorp')) {
+    errors.push('speakers.json: missing built-in speaker "glorp"');
   }
   // Ids the code starts by name (TitleScene).
   for (const required of REQUIRED_CUTSCENES) {

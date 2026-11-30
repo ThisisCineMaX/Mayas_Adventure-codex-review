@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Conditions, Hex, Id, Text } from './rulesSchema';
+import { Conditions, Effects, Hex, Id, Text } from './rulesSchema';
 
 /** Standalone content schemas added in Phase B. Re-exported from schema.ts. */
 
@@ -31,3 +31,14 @@ export const WorldSchema = z.strictObject({
   start: z.strictObject({ place: Id, spawn: z.string().min(1), money: z.number().int().min(0) }),
 });
 export type World = z.infer<typeof WorldSchema>;
+
+/** Glorp's job for a place: shoot every target at 1 star or better, then claim `bonus` and the optional `reward`. */
+export const ContractSchema = z.strictObject({
+  id: Id,
+  place: Id,
+  title: Text,
+  targets: z.array(Id).min(1),
+  bonus: z.number().int().min(0),
+  reward: Effects,
+});
+export type Contract = z.infer<typeof ContractSchema>;

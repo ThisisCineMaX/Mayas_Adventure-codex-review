@@ -72,6 +72,7 @@ export function applyStateEffect(state: GameState, effect: Effect, db: ContentDb
       break;
     case 'startShoot':
     case 'openShop':
+    case 'claimContract': // needs the contract rules: handled by applyEffects (effects.ts)
       break;
   }
 }

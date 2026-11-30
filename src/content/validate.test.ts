@@ -228,4 +228,26 @@ describe('hook data references', () => {
       'nope_shop',
     );
   });
+
+  it('flags a contract target that is not an NPC, and a contract reward naming a missing item', () => {
+    const contract = (raw: RawContent) => (raw.contracts as Loose)['contracts/c1.json'];
+    expectOne(refErrors((r) => { contract(r).targets = ['ghost']; }), 'contract c1: missing NPC "ghost"');
+    expectOne(
+      refErrors((r) => { contract(r).reward = [{ type: 'giveItem', item: 'nope_item' }]; }),
+      'contract c1: missing item "nope_item"',
+    );
+  });
+
+  it('flags a shop stock condition naming a missing quest', () => {
+    const stock = [{ item: 'coffee', if: [{ type: 'questDone', quest: 'nope_quest' }] }];
+    expectOne(refErrors((r) => { (r.shops as Loose)['shops/kiosk.json'].stock = stock; }), 'missing quest "nope_quest"');
+  });
+
+  it('accepts glorp as an NPC instead of a speaker', () => {
+    const errors = refErrors((r) => {
+      delete (r.speakers as Loose)['glorp'];
+      (r.npcs as Loose)['npcs/glorp.json'] = { id: 'glorp', name: 'Mr. Glorp', role: 'townsfolk', sprite: 'hero', dialogue: 'sam' };
+    });
+    expect(errors).toEqual([]);
+  });
 });

@@ -39,7 +39,7 @@ export function validRaw(): RawContent {
         title: 'Q',
         giver: 'sam',
         steps: [
-          { id: 'a', hint: 'Do a.', completeWhen: [{ type: 'flag', flag: 'a_done' }], onComplete: [{ type: 'setFlag', flag: 'after_a' }] },
+          { id: 'a', hint: 'Do a.', nudge: 'Look closer at a.', completeWhen: [{ type: 'flag', flag: 'a_done' }], onComplete: [{ type: 'setFlag', flag: 'after_a' }] },
           { id: 'b', hint: 'Do b.', completeWhen: [{ type: 'shootStars', shoot: 's', min: 1 }] },
         ],
       },
@@ -102,6 +102,16 @@ export function validRaw(): RawContent {
     },
     shops: {
       'shops/kiosk.json': { id: 'kiosk', name: 'Kiosk', stock: [{ item: 'coffee' }] },
+    },
+    contracts: {
+      'contracts/c1.json': {
+        id: 'c1',
+        place: 'old_harbor',
+        title: 'Old Harbor',
+        targets: ['sam'],
+        bonus: 150,
+        reward: [{ type: 'giveItem', item: 'truffle' }, { type: 'setFlag', flag: 'c1_reward' }],
+      },
     },
     assets: {
       images: {

@@ -1,0 +1,11 @@
+{
+  "id": "old_harbor",
+  "place": "old_harbor",
+  "title": "Old Harbor",
+  "targets": ["samantha"],
+  "bonus": 150,
+  "reward": [
+    { "type": "giveItem", "item": "neon_wristband" },
+    { "type": "setFlag", "flag": "neon_mile_unlocked" }
+  ]
+}

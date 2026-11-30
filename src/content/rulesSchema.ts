@@ -16,6 +16,9 @@ export const ConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('hasItem'), item: Id, count: z.number().int().min(1).optional() }),
   z.strictObject({ type: z.literal('hearts'), npc: Id, min: z.number().int().min(0).max(5) }),
   z.strictObject({ type: z.literal('rentOwed') }),
+  /** Every target shot at 1 star or better and the bonus not yet claimed. */
+  z.strictObject({ type: z.literal('contractComplete'), contract: Id }),
+  z.strictObject({ type: z.literal('contractClaimed'), contract: Id }),
 ]);
 export type Condition = z.infer<typeof ConditionSchema>;
 
@@ -31,6 +34,8 @@ export const EffectSchema = z.discriminatedUnion('type', [
   /** Whole hearts (may be negative); the state stores points. */
   z.strictObject({ type: z.literal('addHearts'), npc: Id, amount: z.number().int() }),
   z.strictObject({ type: z.literal('payRent') }),
+  /** Pays the contract bonus and applies its reward; does nothing unless the contract is complete and unclaimed. */
+  z.strictObject({ type: z.literal('claimContract'), contract: Id }),
 ]);
 export type Effect = z.infer<typeof EffectSchema>;
 

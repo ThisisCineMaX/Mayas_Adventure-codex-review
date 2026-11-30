@@ -1,0 +1,8 @@
+{
+  "id": "neon_wristband",
+  "name": "Neon Wristband",
+  "description": "Glows in the dark and opens one velvet rope. Not a gift.",
+  "icon": "icon_placeholder",
+  "tint": "#FF2FA8",
+  "key": true
+}

@@ -1,5 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import type { Effect } from '../content/schema';
+import { claimContract } from './contracts';
 import { updateQuests } from './quests';
 import { isBetterShot } from './shoot/scoring';
 import { applyStateEffect, type GameState, type Stars } from './state';
@@ -12,6 +13,7 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, db
   const requests: EffectRequests = { startShoot: null, openShop: null };
   for (const effect of effects ?? []) {
     applyStateEffect(state, effect, db);
+    if (effect.type === 'claimContract') claimContract(state, db, effect.contract);
     if (effect.type === 'startShoot') requests.startShoot = effect.shoot;
     if (effect.type === 'openShop') requests.openShop = effect.shop;
   }

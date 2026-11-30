@@ -60,6 +60,8 @@ export const QuestSchema = z.strictObject({
       z.strictObject({
         id: Id,
         hint: Text,
+        /** A fuller hint the scandal board sells for `economy.hintPrice`; never the whole answer. */
+        nudge: Text.optional(),
         completeWhen: z.array(ConditionSchema).min(1),
         onComplete: Effects,
       }),

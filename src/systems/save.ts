@@ -54,6 +54,7 @@ export function parseSave(text: string | null, db: ContentDb): GameState | null 
     shoots: keepKnown(s.shoots, (id) => db.shoots.has(id)),
     items: keepCounts(s.items, (id) => db.items.has(id)),
     hearts: keepKnown(s.hearts, (id) => db.npcs.has(id)),
+    contracts: keepKnown(s.contracts, (id) => db.contracts.has(id)),
     money: Math.max(0, s.money),
     rentOwed: Math.max(0, s.rentOwed),
     day: Math.max(1, Math.floor(s.day)),

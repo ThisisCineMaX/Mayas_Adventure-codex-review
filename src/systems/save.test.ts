@@ -65,6 +65,13 @@ describe('save', () => {
     expect(parseSave(text, db)?.items).toEqual({ coffee: 2 });
   });
 
+  it('parseSave drops unknown contracts', () => {
+    const text = withState((s) => {
+      (s['contracts'] as Record<string, unknown>)['gone'] = 'claimed';
+    });
+    expect(parseSave(text, db)?.contracts).toEqual({ c1: 'claimed' });
+  });
+
   it('clamps impossible numbers', () => {
     const got = parseSave(
       withState((s) => {

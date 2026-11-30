@@ -1,0 +1,20 @@
+{
+  "id": "glorp",
+  "entries": [{ "node": "hello" }],
+  "nodes": {
+    "hello": {
+      "speaker": "glorp",
+      "text": "Human female. Deliver portraits. My readers on Zorb-9 demand scandal.",
+      "next": "reply"
+    },
+    "reply": {
+      "speaker": "maya",
+      "text": "Scandal, willing models and invoices. Got it, boss.",
+      "next": "end"
+    },
+    "end": {
+      "speaker": "glorp",
+      "text": "Excellent. I will pretend to be a normal man while you work."
+    }
+  }
+}

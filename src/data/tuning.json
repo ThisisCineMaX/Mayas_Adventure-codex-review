@@ -10,6 +10,8 @@
   },
   "shoot": {
     "flashMs": 120,
-    "reviewHoldMs": 900
+    "reviewHoldMs": 900,
+    "developMs": 2600,
+    "shakeCut": 0.15
   }
 }

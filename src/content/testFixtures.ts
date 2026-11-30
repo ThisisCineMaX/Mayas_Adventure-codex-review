@@ -113,7 +113,7 @@ export function validRaw(): RawContent {
       player: { walkSpeed: 90 },
       interact: { range: 28 },
       dialogue: { charsPerSecond: 45 },
-      shoot: { flashMs: 120, reviewHoldMs: 900 },
+      shoot: { flashMs: 120, reviewHoldMs: 900, developMs: 2600, shakeCut: 0.15 },
     },
     speakers: {
       maya: { name: 'Maya', portrait: 'portrait_maya', blip: 560 },
@@ -135,6 +135,7 @@ export function validRaw(): RawContent {
         shakeIt: 'Shake it!',
         developing: 'Developing...',
         paid: 'Paid {amount}$',
+        unpaid: 'UNPAID',
       },
       town: { money: '{amount}$', albumHint: 'Tab: album' },
       album: { title: 'Album', locked: '???', empty: 'Nothing yet', close: 'Close' },

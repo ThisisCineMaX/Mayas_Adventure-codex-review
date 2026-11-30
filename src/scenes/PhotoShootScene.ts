@@ -3,9 +3,8 @@ import { getSfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Shoot } from '../content/schema';
 import { GameEvents, type ShootFinished } from '../game/events';
-import { speakerName } from '../content/registry';
+import { speakerInfo } from '../content/registry';
 import { getSession } from '../game/session';
-import { recordShootResult } from '../systems/effects';
 import type { MoveInput } from '../systems/movement';
 import { createRng } from '../systems/rng';
 import type { Point, Rect } from '../systems/shoot/geometry';
@@ -13,12 +12,13 @@ import { pathPosition } from '../systems/shoot/path';
 import { PoseTimeline } from '../systems/shoot/poses';
 import { scoreShot, type ShotResult } from '../systems/shoot/scoring';
 import { ShootSession } from '../systems/shoot/session';
+import { settleShoot } from '../systems/shoot/settle';
 import { latchKeys, type PressLatch } from '../ui/pressLatch';
-import { ShootResults } from '../ui/ShootResults';
+import { PhotoReveal } from '../ui/PhotoReveal';
 import { STAR_STAGGER_MS, StarRating } from '../ui/StarRating';
 import { Viewfinder } from '../ui/Viewfinder';
 
-type Phase = 'live' | 'review' | 'results';
+type Phase = 'live' | 'review' | 'reveal';
 type HeldKeys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
 
 const BOUNDS: Rect = { x: 0, y: 0, w: GAME_WIDTH, h: GAME_HEIGHT };
@@ -33,12 +33,16 @@ export class PhotoShootScene extends Phaser.Scene {
   private walked = 0;
   private lastPoseState = '';
   private reviewUntil = 0;
+  /** True once this shoot's result is recorded and paid; guards against ever paying twice. */
+  private settled = false;
+  private reveal: PhotoReveal | null = null;
 
   private subject!: Phaser.GameObjects.Sprite;
   private baguette!: Phaser.GameObjects.Rectangle;
   private cue!: Phaser.GameObjects.Text;
   private viewfinder!: Viewfinder;
   private shotsHud!: Phaser.GameObjects.Text;
+  private controlsHint!: Phaser.GameObjects.Text;
   private flash!: Phaser.GameObjects.Rectangle;
   private reviewStars!: StarRating;
   private reviewObjects: Phaser.GameObjects.GameObject[] = [];
@@ -59,6 +63,8 @@ export class PhotoShootScene extends Phaser.Scene {
     this.lastPoseState = '';
     this.reviewObjects = [];
     this.debugText = null;
+    this.settled = false;
+    this.reveal = null;
   }
 
   create(): void {
@@ -94,7 +100,7 @@ export class PhotoShootScene extends Phaser.Scene {
     this.shotsHud = this.add
       .text(10, 8, '', { fontFamily: 'monospace', fontSize: '16px', color: '#F4ECD8', stroke: '#1A1A1F', strokeThickness: 3 })
       .setDepth(600);
-    this.add
+    this.controlsHint = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT - 6, getSession().db.ui.shoot.controls, {
         fontFamily: 'monospace',
         fontSize: '10px',
@@ -120,8 +126,10 @@ export class PhotoShootScene extends Phaser.Scene {
   override update(time: number, delta: number): void {
     if (import.meta.env.DEV && this.presses.consume('F2')) this.toggleDebug();
 
-    if (this.phase === 'results') {
-      if (this.presses.consume('SPACE')) this.finish(true);
+    if (this.phase === 'reveal') {
+      const space = this.presses.consume('SPACE');
+      this.presses.clear();
+      if (this.reveal?.update(delta, space)) this.leave();
       return;
     }
     if (this.phase === 'review') {
@@ -139,8 +147,8 @@ export class PhotoShootScene extends Phaser.Scene {
 
     if (this.presses.consume('SPACE')) this.takeShot();
     else if (this.presses.consume('ESC')) {
-      if (this.session.shots.length > 0) this.showResults();
-      else this.finish(false);
+      if (this.session.shots.length > 0) this.showReveal();
+      else this.leave();
     }
   }
 
@@ -222,29 +230,35 @@ export class PhotoShootScene extends Phaser.Scene {
     this.reviewStars.clear();
     for (const o of this.reviewObjects) o.destroy();
     this.reviewObjects = [];
-    if (this.session.done) this.showResults();
+    if (this.session.done) this.showReveal();
     else this.phase = 'live';
   }
 
-  private showResults(): void {
+  /** Records and pays the best shot exactly once, then hands the screen to the developing polaroid. */
+  private showReveal(): void {
     const best = this.session.best;
-    if (!best) return this.finish(false);
-    this.phase = 'results';
+    if (!best) return this.leave();
+    if (this.settled) return;
+    this.settled = true;
+    this.phase = 'reveal';
     this.presses.clear();
+    // She is in the photo now: clear the set so the reveal plays over the empty pier.
+    for (const o of [this.subject, this.baguette, this.cue, this.shotsHud, this.controlsHint]) o.setVisible(false);
     this.viewfinder.setVisible(false);
-    const { db } = getSession();
-    new ShootResults(this, db.ui).show(
-      best,
-      this.shoot.reviews[String(best.stars) as '0' | '1' | '2' | '3'],
-      speakerName(db, this.shoot.reviewer),
-    );
+    const { db, state } = getSession();
+    const settlement = settleShoot(state, db, this.shoot.id, { stars: best.stars, total: best.total });
+    this.reveal = new PhotoReveal(this, {
+      ui: db.ui,
+      shootTuning: db.tuning.shoot,
+      charsPerSecond: db.tuning.dialogue.charsPerSecond,
+      settlement,
+      reviewer: speakerInfo(db, this.shoot.reviewer),
+      emptyImage: this.shoot.background,
+    });
   }
 
-  /** Records the best shot (when asked and one exists), then returns to town. */
-  private finish(record: boolean): void {
-    const { db, state } = getSession();
-    const best = this.session.best;
-    if (record && best) recordShootResult(state, this.shoot.id, best.stars, best.total, db);
+  /** Back to town. Any result was already recorded when the reveal started. */
+  private leave(): void {
     const payload: ShootFinished = { shootId: this.shoot.id };
     this.scene.stop();
     this.game.events.emit(GameEvents.ShootFinished, payload);

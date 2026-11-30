@@ -4,6 +4,7 @@ import { validRaw } from '../content/testFixtures';
 import { checkAll, checkCondition } from './conditions';
 import { applyEffects, recordShootResult } from './effects';
 import { updateQuests } from './quests';
+import { settleShoot } from './shoot/settle';
 import { createState, type GameState } from './state';
 
 let db: ContentDb;
@@ -145,5 +146,26 @@ describe('recordShootResult', () => {
     recordShootResult(state, 's', 1, 0.43, db);
     recordShootResult(state, 's', 0, 0.5, db);
     expect(state.shoots['s']).toEqual({ bestStars: 1, bestScore: 0.43 });
+  });
+});
+
+describe('settleShoot', () => {
+  it('pays exactly once', () => {
+    const best = { stars: 3 as const, total: 0.9 };
+    expect(settleShoot(state, db, 's', best)).toMatchObject({ improved: true, paid: 200 });
+    expect(settleShoot(state, db, 's', best)).toMatchObject({ improved: false, paid: 0 });
+    expect(state.money).toBe(200);
+  });
+
+  it('a worse retake is honest: +0, best kept', () => {
+    settleShoot(state, db, 's', { stars: 2, total: 0.7 });
+    expect(settleShoot(state, db, 's', { stars: 1, total: 0.5 })).toMatchObject({ improved: false, paid: 0 });
+    expect(state.money).toBe(90);
+    expect(state.shoots['s']).toEqual({ bestStars: 2, bestScore: 0.7 });
+  });
+
+  it("returns the developed image and the reviewer's line for the stars", () => {
+    expect(settleShoot(state, db, 's', { stars: 2, total: 0.7 })).toMatchObject({ stars: 2, image: 'reveal_2', review: 'two' });
+    expect(settleShoot(createState(), db, 's', { stars: 0, total: 0 })).toMatchObject({ stars: 0, image: null, review: 'zero' });
   });
 });

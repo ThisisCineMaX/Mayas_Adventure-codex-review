@@ -195,7 +195,14 @@ export const TuningSchema = z.strictObject({
   player: z.strictObject({ walkSpeed: z.number().positive() }),
   interact: z.strictObject({ range: z.number().positive() }),
   dialogue: z.strictObject({ charsPerSecond: z.number().positive() }),
-  shoot: z.strictObject({ flashMs: z.number().min(0), reviewHoldMs: z.number().min(0) }),
+  shoot: z.strictObject({
+    flashMs: z.number().min(0),
+    reviewHoldMs: z.number().min(0),
+    /** How long the reveal polaroid takes to develop untouched (ms). */
+    developMs: z.number().positive(),
+    /** Share of the remaining develop time each shake cuts (0-1). */
+    shakeCut: z.number().min(0).max(1),
+  }),
 });
 export type Tuning = z.infer<typeof TuningSchema>;
 
@@ -231,6 +238,7 @@ export const UiSchema = z.strictObject({
     shakeIt: Text,
     developing: Text,
     paid: AmountText,
+    unpaid: Text,
   }),
   town: z.strictObject({ money: AmountText, albumHint: Text }),
   album: z.strictObject({ title: Text, locked: Text, empty: Text, close: Text }),

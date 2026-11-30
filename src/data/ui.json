@@ -17,7 +17,8 @@
     "backToTown": "Space: back to town",
     "shakeIt": "Shake it!",
     "developing": "Developing...",
-    "paid": "Mr. Glorp pays {amount}$"
+    "paid": "Mr. Glorp pays {amount}$",
+    "unpaid": "UNPAID"
   },
   "town": {
     "money": "{amount}$",

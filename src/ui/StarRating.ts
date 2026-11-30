@@ -12,6 +12,7 @@ export class StarRating {
     private readonly scene: Phaser.Scene,
     private readonly size = 28,
     private readonly depth = 900,
+    private readonly stagger = STAR_STAGGER_MS,
   ) {}
 
   show(stars: Stars, x: number, y: number): void {
@@ -30,7 +31,7 @@ export class StarRating {
         .setOrigin(0.5)
         .setDepth(this.depth)
         .setScale(0);
-      this.scene.tweens.add({ targets: t, scale: 1, duration: 180, delay: i * STAR_STAGGER_MS, ease: 'Back.Out' });
+      this.scene.tweens.add({ targets: t, scale: 1, duration: 180, delay: i * this.stagger, ease: 'Back.Out' });
       this.texts.push(t);
     }
   }

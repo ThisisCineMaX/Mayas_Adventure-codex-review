@@ -1,6 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import type { Effect, World } from '../content/schema';
-import { payRent } from './days';
+import { payRent } from './rent';
 import { addHeartPoints } from './hearts';
 import { addItem, removeItem } from './inventory';
 

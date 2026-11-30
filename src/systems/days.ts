@@ -1,18 +1,11 @@
 import type { ContentDb } from '../content/registry';
 import { updateQuests } from './quests';
+import { payRent } from './rent';
 import type { GameState } from './state';
 
 /** 0 = Monday. Day 1 is a Monday. */
 export function weekday(day: number): number {
   return (((day - 1) % 7) + 7) % 7;
-}
-
-/** Pays as much of the rent debt as money allows. Returns the amount paid. */
-export function payRent(state: GameState): number {
-  const paid = Math.min(state.money, state.rentOwed);
-  state.money -= paid;
-  state.rentOwed -= paid;
-  return paid;
 }
 
 /** Advances the day, charges rent on rent days, pays what it can, then updates quests. */

@@ -6,6 +6,9 @@ import { findReferenceErrors } from '../content/validate';
 import { registerAnimations } from '../entities/animations';
 import { initSession } from '../game/session';
 
+/** Shown only when ui.json itself failed to load, so the header can't come from data. */
+const FALLBACK_ERROR_HEADER = 'CONTENT ERRORS — fix src/data/ and public/assets/maps/:';
+
 /** Validates content, loads every asset in assets.json, then starts the town. Shows content errors on screen. */
 export class BootScene extends Phaser.Scene {
   private db: ContentDb | null = null;
@@ -59,7 +62,7 @@ export class BootScene extends Phaser.Scene {
 
   private showErrors(): void {
     console.error('Content errors:\n' + this.errors.join('\n'));
-    this.add.text(8, 8, ['CONTENT ERRORS — fix these content files (src/data/, public/assets/maps/):', '', ...this.errors].join('\n'), {
+    this.add.text(8, 8, [this.db?.ui.errors.header ?? FALLBACK_ERROR_HEADER, '', ...this.errors].join('\n'), {
       fontFamily: 'monospace',
       fontSize: '10px',
       color: '#FF6B6B',

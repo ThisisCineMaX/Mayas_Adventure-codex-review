@@ -18,11 +18,26 @@ export function applyEffects(state: GameState, effects: Effect[] | undefined, db
   return requests;
 }
 
-/** Stores a shoot result if it beats the previous best (more stars, then higher score), then updates quests. */
-export function recordShootResult(state: GameState, shootId: string, stars: Stars, score: number, db: ContentDb): void {
+/**
+ * Stores a shoot result if it beats the previous best (more stars, then higher score), pays only the
+ * improvement over the previous best's pay, then updates quests.
+ */
+export function recordShootResult(
+  state: GameState,
+  shootId: string,
+  stars: Stars,
+  score: number,
+  db: ContentDb,
+): { improved: boolean; paid: number } {
   const prev = state.shoots[shootId];
-  if (!prev || isBetterShot({ stars, score }, { stars: prev.bestStars, score: prev.bestScore })) {
+  const improved = !prev || isBetterShot({ stars, score }, { stars: prev.bestStars, score: prev.bestScore });
+  let paid = 0;
+  if (improved) {
+    const pay = db.shoots.get(shootId)?.pay;
+    paid = Math.max(0, (pay?.[stars] ?? 0) - (pay?.[prev?.bestStars ?? 0] ?? 0));
     state.shoots[shootId] = { bestStars: stars, bestScore: score };
+    state.money += paid;
   }
   updateQuests(state, db);
+  return { improved, paid };
 }

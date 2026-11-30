@@ -8,6 +8,8 @@ export type Direction = (typeof DIRECTIONS)[number];
 const Id = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case');
 const Text = z.string().min(1);
 const Unit = z.number().min(0).max(1);
+/** Dialogue text-blip pitch in Hz. */
+const Blip = z.number().min(80).max(1200);
 const Point = z.strictObject({ x: z.number(), y: z.number() });
 
 export const ConditionSchema = z.discriminatedUnion('type', [
@@ -25,6 +27,7 @@ export const EffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('clearFlag'), flag: Id }),
   z.strictObject({ type: z.literal('startQuest'), quest: Id }),
   z.strictObject({ type: z.literal('startShoot'), shoot: Id }),
+  z.strictObject({ type: z.literal('addMoney'), amount: z.number().int() }),
 ]);
 export type Effect = z.infer<typeof EffectSchema>;
 
@@ -38,6 +41,8 @@ export const NpcSchema = z.strictObject({
   sprite: Id,
   tint: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'tint must be #RRGGBB').optional(),
   dialogue: Id,
+  portrait: Id.optional(),
+  blip: Blip.optional(),
 });
 export type Npc = z.infer<typeof NpcSchema>;
 
@@ -89,6 +94,14 @@ const PoseSchema = z.strictObject({
     .refine(([min, max]) => min <= max, { message: 'durationMs is [min, max] with min <= max' }),
   weight: z.number().positive(),
   moves: z.boolean(),
+  windup: z
+    .strictObject({
+      cue: Text,
+      durationMs: z
+        .tuple([z.number().positive(), z.number().positive()])
+        .refine(([min, max]) => min <= max, { message: 'durationMs is [min, max] with min <= max' }),
+    })
+    .optional(),
 });
 
 export const ShootSchema = z.strictObject({
@@ -122,6 +135,11 @@ export const ShootSchema = z.strictObject({
       .refine((t) => t.two < t.three, { message: 'thresholds.two must be below thresholds.three' }),
   }),
   reviews: z.strictObject({ '0': Text, '1': Text, '2': Text, '3': Text }),
+  pay: z
+    .tuple([z.number().int().min(0), z.number().int().min(0), z.number().int().min(0), z.number().int().min(0)])
+    .refine((p) => p.every((v, i) => i === 0 || v >= (p[i - 1] ?? 0)), { message: 'pay must not decrease with more stars' }),
+  reviewer: Id,
+  reveal: z.strictObject({ '1': Id, '2': Id, '3': Id }),
 });
 export type Shoot = z.infer<typeof ShootSchema>;
 
@@ -159,3 +177,26 @@ export const TuningSchema = z.strictObject({
   shoot: z.strictObject({ flashMs: z.number().min(0), reviewHoldMs: z.number().min(0) }),
 });
 export type Tuning = z.infer<typeof TuningSchema>;
+
+export const SpeakerSchema = z.strictObject({ name: Text, portrait: Id.optional(), blip: Blip });
+export type Speaker = z.infer<typeof SpeakerSchema>;
+export const SpeakersSchema = z.record(Id, SpeakerSchema);
+
+const AmountText = Text.refine((s) => s.includes('{amount}'), { message: 'must contain {amount}' });
+
+export const UiSchema = z.strictObject({
+  title: z.strictObject({ name: Text, tagline: Text, pressKey: Text }),
+  ageGate: z.strictObject({ question: Text, details: Text, yes: Text, no: Text, refused: Text }),
+  shoot: z.strictObject({
+    controls: Text,
+    bestShot: Text,
+    backToTown: Text,
+    shakeIt: Text,
+    developing: Text,
+    paid: AmountText,
+  }),
+  town: z.strictObject({ money: AmountText, albumHint: Text }),
+  album: z.strictObject({ title: Text, locked: Text, empty: Text, close: Text }),
+  errors: z.strictObject({ header: Text }),
+});
+export type Ui = z.infer<typeof UiSchema>;

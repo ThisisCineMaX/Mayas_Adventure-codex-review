@@ -56,6 +56,8 @@ src/
   data/                 CONTENT. JSON only. See "Data formats".
     assets.json         Every image and map Boot loads, by key
     tuning.json         Global feel numbers (walk speed, text speed, flash length)
+    ui.json             Every fixed UI string (title, age gate, shoot, town, album, errors)
+    speakers.json       Built-in speakers (maya, glorp): name, portrait, blip
     npcs/<id>.json
     dialogue/<id>.json
     quests/<id>.json
@@ -94,8 +96,9 @@ Dialogue and quests share one vocabulary. A list of conditions passes when **all
 | `{ "type": "setFlag", "flag": "x" }` / `{ "type": "clearFlag", "flag": "x" }` | sets / clears a flag |
 | `{ "type": "startQuest", "quest": "q" }` | starts quest `q` at its first step (no-op if started) |
 | `{ "type": "startShoot", "shoot": "s" }` | ends the dialogue and opens the photo shoot |
+| `{ "type": "addMoney", "amount": 40 }` | adds money (negative allowed; money never drops below 0) |
 
-Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `weekday`, `weather`, `hearts`; effects `giveItem`, `takeItem`, `addHearts`, `addMoney`.
+Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `weekday`, `weather`, `hearts`; effects `giveItem`, `takeItem`, `addHearts`.
 
 ### NPC: `src/data/npcs/<id>.json`
 
@@ -110,7 +113,7 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
 }
 ```
 
-`role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. Where the NPC stands is set in the map (see Maps), not here; routines replace that in the systems stage.
+`portrait` (optional) is an image key from `assets.images` shown in dialogue; `blip` (optional, 80–1200 Hz) is the pitch of the text blips. Both fall back to defaults (no portrait, 440 Hz). `role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. Where the NPC stands is set in the map (see Maps), not here; routines replace that in the systems stage.
 
 ### Dialogue: `src/data/dialogue/<id>.json`
 
@@ -143,7 +146,7 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
 ```
 
 - When the player talks to an NPC, the first entry whose `if` passes picks the start node. The last entry must have no `if` (validation enforces it).
-- A node has `speaker` (an NPC id, `maya` or `glorp`), `text`, optional `effects` (applied when the node is shown) and at most one of `next` or `choices`. Neither means the dialogue ends after this line. `next: null` on a choice also ends it.
+- A node has `speaker` (an NPC id or any id in `speakers.json`, e.g. `maya`, `glorp`), `text`, optional `effects` (applied when the node is shown) and at most one of `next` or `choices`. Neither means the dialogue ends after this line. `next: null` on a choice also ends it.
 - Choices whose `if` fails are hidden. If every choice is hidden, the node acts as an ending.
 - Keep one line under ~90 characters so it fits the box in one go.
 
@@ -200,7 +203,10 @@ A quest starts through a `startQuest` effect. After every state change the quest
     "1": "A human female and a bread. Which one is the food? Unclear. Paid anyway.",
     "2": "Exquisite. The baguette placement suggests an advanced civilization.",
     "3": "MAGNIFICENT. I have unzipped one layer of my human suit in her honor."
-  }
+  },
+  "pay": [0, 40, 90, 200],
+  "reviewer": "glorp",
+  "reveal": { "1": "reveal_samantha_1", "2": "reveal_samantha_2", "3": "reveal_samantha_3" }
 }
 ```
 
@@ -209,7 +215,29 @@ A quest starts through a `startQuest` effect. After every state change the quest
 - The subject walks the `path` loop at `speed` px/s only while the current pose has `moves: true`. Poses are picked by weighted random with a random duration from `durationMs`. `quality` (0–1) is how good a shot during that pose is.
 - `viewfinder.widths` are the zoom steps in px; height is width ÷ `aspect`.
 - Scoring (in `src/systems/shoot/scoring.ts`): framing = (share of the box inside the frame)² × weighted average of *thirds* (closeness of `focus` to the nearest thirds point) and *fill* (closeness of visible-box-area ÷ frame-area to `idealFill`). Timing = pose `quality`, full mid-pose and 75% at its edges. Total = weighted average of framing and timing (divided by the sum of the weights). Stars: subject fully outside the frame = a miss: 0 stars **and total 0**, still uses the shot; otherwise 1, 2 at `thresholds.two`, 3 at `thresholds.three`. "Better shot" means more stars first, then the higher total: the shoot keeps the best shot, and a stored result is only replaced by a better one, so a retake never lowers it.
-- `reviews` are Mr. Glorp's comments per star count.
+- `reviews` are the reviewer's comments per star count. `reviewer` is an NPC id or a speaker id (shown via `speakerName`).
+- `pay` is the money for 0, 1, 2 and 3 stars (non-decreasing). A new best pays only the improvement over the previous best: 1★ then 3★ pays 40 then 160. A result that is not a new best pays nothing. `recordShootResult` returns `{ improved, paid }`.
+- `reveal` maps 1, 2 and 3 stars to the image key of the developed photo (240×180) that the reveal and album show.
+- A pose may have `"windup": { "cue": "...", "durationMs": [min, max] }`: a short telegraph shown before the pose starts.
+
+### Speakers: `src/data/speakers.json`
+
+```json
+{
+  "maya": { "name": "Maya", "portrait": "portrait_maya", "blip": 560 },
+  "glorp": { "name": "Mr. Glorp", "portrait": "portrait_glorp", "blip": 110 }
+}
+```
+
+Speakers that are not NPC files. Must contain `maya` and `glorp`. `portrait` is optional and must be in `assets.images`; `blip` is Hz (80–1200). `speakerInfo(db, id)` returns `{ name, portrait, blip }` for an NPC, a speaker or (name = the id) an unknown id.
+
+### UI text: `src/data/ui.json`
+
+Strict object of strings: `title`, `ageGate`, `shoot`, `town`, `album`, `errors` (see the file for every key). Missing keys fail validation. Templates use `{amount}`-style placeholders; fill them with `fillText(template, vars)` from `src/content/text.ts`. Scenes never hard-code player-facing strings.
+
+### Money
+
+`GameState.money` starts at 0, changes through shoot pay and `addMoney`, and is never negative.
 
 ### Sprite layout: `src/data/sprites/<id>.json`
 

@@ -4,5 +4,7 @@
   "role": "target",
   "sprite": "npc_placeholder",
   "tint": "#E8A0BF",
-  "dialogue": "samantha"
+  "dialogue": "samantha",
+  "portrait": "portrait_samantha",
+  "blip": 700
 }

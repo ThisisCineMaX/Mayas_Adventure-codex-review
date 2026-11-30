@@ -1,6 +1,13 @@
 {
   "images": {
-    "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png"
+    "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png",
+    "bg_flat_placeholder": "assets/backgrounds/flat_placeholder.png",
+    "portrait_maya": "assets/portraits/maya.png",
+    "portrait_glorp": "assets/portraits/glorp.png",
+    "portrait_samantha": "assets/portraits/samantha.png",
+    "reveal_samantha_1": "assets/reveals/samantha_1.png",
+    "reveal_samantha_2": "assets/reveals/samantha_2.png",
+    "reveal_samantha_3": "assets/reveals/samantha_3.png"
   },
   "spritesheets": {
     "maya": "assets/sprites/maya.png",

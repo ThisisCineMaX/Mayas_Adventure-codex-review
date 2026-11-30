@@ -1,4 +1,4 @@
-import { SPEAKERS, type ContentDb } from './registry';
+import type { ContentDb } from './registry';
 import type { Condition, Effect } from './schema';
 
 /**
@@ -45,6 +45,9 @@ export function findReferenceErrors(db: ContentDb): string[] {
     const where = `npc ${npc.id}`;
     if (!db.dialogues.has(npc.dialogue)) missing(where, 'dialogue', npc.dialogue);
     if (!db.sprites.has(npc.sprite)) missing(where, 'sprite', npc.sprite);
+    if (npc.portrait !== undefined && !(npc.portrait in db.assets.images)) {
+      errors.push(`${where}: portrait "${npc.portrait}" is not in assets.images`);
+    }
   }
 
   for (const dialogue of db.dialogues.values()) {
@@ -60,7 +63,7 @@ export function findReferenceErrors(db: ContentDb): string[] {
     });
     for (const [nodeId, node] of Object.entries(dialogue.nodes)) {
       const at = `${where}: node "${nodeId}"`;
-      if (!db.npcs.has(node.speaker) && !(node.speaker in SPEAKERS)) {
+      if (!db.npcs.has(node.speaker) && !(node.speaker in db.speakers)) {
         errors.push(`${at}: unknown speaker "${node.speaker}"`);
       }
       if (node.next !== undefined && !hasNode(node.next)) errors.push(`${at} → missing node "${node.next}"`);
@@ -88,11 +91,26 @@ export function findReferenceErrors(db: ContentDb): string[] {
     if (!(shoot.background in db.assets.images)) {
       errors.push(`${where}: background "${shoot.background}" is not in assets.images`);
     }
+    if (!db.npcs.has(shoot.reviewer) && !(shoot.reviewer in db.speakers)) {
+      errors.push(`${where}: unknown reviewer "${shoot.reviewer}"`);
+    }
+    for (const image of Object.values(shoot.reveal)) {
+      if (!(image in db.assets.images)) errors.push(`${where}: reveal "${image}" is not in assets.images`);
+    }
   }
 
   for (const sprite of db.sprites.values()) {
     if (!(sprite.texture in db.assets.spritesheets)) {
       errors.push(`sprite ${sprite.id}: texture "${sprite.texture}" is not in assets.spritesheets`);
+    }
+  }
+
+  for (const required of ['maya', 'glorp']) {
+    if (!(required in db.speakers)) errors.push(`speakers.json: missing built-in speaker "${required}"`);
+  }
+  for (const [id, speaker] of Object.entries(db.speakers)) {
+    if (speaker.portrait !== undefined && !(speaker.portrait in db.assets.images)) {
+      errors.push(`speaker ${id}: portrait "${speaker.portrait}" is not in assets.images`);
     }
   }
 

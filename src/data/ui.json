@@ -1,0 +1,35 @@
+{
+  "title": {
+    "name": "Maya's Adventuretrip",
+    "tagline": "A tasteful study of the human body. Allegedly.",
+    "pressKey": "Press Space to begin"
+  },
+  "ageGate": {
+    "question": "Are you 18 or older?",
+    "details": "This game contains innuendo, cheeky nudity behind strategically placed baguettes, and one alien with opinions.",
+    "yes": "Yes, I am an adult",
+    "no": "No",
+    "refused": "Come back when you're older. Mr. Glorp will wait. He has time. He is mostly time."
+  },
+  "shoot": {
+    "controls": "Arrows/WASD aim · Q/E zoom · Space shoot · Esc leave",
+    "bestShot": "BEST SHOT",
+    "backToTown": "Space: back to town",
+    "shakeIt": "Shake it!",
+    "developing": "Developing...",
+    "paid": "Mr. Glorp pays {amount}$"
+  },
+  "town": {
+    "money": "{amount}$",
+    "albumHint": "Tab: album"
+  },
+  "album": {
+    "title": "The Collection",
+    "locked": "???",
+    "empty": "Nothing here yet. Go be a nuisance.",
+    "close": "Close"
+  },
+  "errors": {
+    "header": "CONTENT ERRORS — fix these content files (src/data/, public/assets/maps/):"
+  }
+}

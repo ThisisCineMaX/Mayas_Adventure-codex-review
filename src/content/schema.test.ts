@@ -70,3 +70,62 @@ describe('buildContent', () => {
     expect(errors.some((e) => e.includes('shoots/s.json'))).toBe(true);
   });
 });
+
+describe('hook data schemas', () => {
+  it('loads speakers and ui into the db', () => {
+    const db = buildContent(validRaw());
+    expect(db.speakers['glorp']?.blip).toBe(110);
+    expect(db.ui.shoot.paid).toContain('{amount}');
+  });
+
+  it('accepts shoot pay, reviewer and reveal, and an optional pose windup', () => {
+    const raw = validRaw();
+    shoot(raw).poses[0].windup = { cue: 'huff', durationMs: [200, 400] };
+    const db = buildContent(raw);
+    expect(db.shoots.get('s')?.pay).toEqual([0, 40, 90, 200]);
+  });
+
+  it('rejects pay that decreases', () => {
+    const raw = validRaw();
+    shoot(raw).pay = [0, 40, 30, 200];
+    expect(errorsOf(raw).join('\n')).toContain('pay');
+  });
+
+  it('rejects a shoot without reveal images', () => {
+    const raw = validRaw();
+    delete shoot(raw).reveal['2'];
+    expect(errorsOf(raw).join('\n')).toContain('reveal');
+  });
+
+  it('rejects a blip out of range', () => {
+    const raw = validRaw();
+    (raw.speakers as Loose)['maya'].blip = 5000;
+    expect(errorsOf(raw).join('\n')).toContain('speakers.json');
+  });
+
+  it('accepts optional portrait and blip on an NPC', () => {
+    const raw = validRaw();
+    Object.assign((raw.npcs as Loose)['npcs/sam.json'], { portrait: 'portrait_maya', blip: 700 });
+    expect(buildContent(raw).npcs.get('sam')?.blip).toBe(700);
+  });
+
+  it('rejects ui.json with a missing key', () => {
+    const raw = validRaw();
+    delete (raw.ui as Loose).album.close;
+    expect(errorsOf(raw).join('\n')).toContain('ui.json');
+  });
+
+  it('rejects a paid message without an {amount} placeholder', () => {
+    const raw = validRaw();
+    (raw.ui as Loose).shoot.paid = 'Paid';
+    expect(errorsOf(raw).join('\n')).toContain('amount');
+  });
+
+  it('accepts the addMoney effect and rejects a non-integer amount', () => {
+    const raw = validRaw();
+    dlg(raw).nodes.after.effects = [{ type: 'addMoney', amount: -5 }];
+    expect(errorsOf(raw)).toEqual([]);
+    dlg(raw).nodes.after.effects = [{ type: 'addMoney', amount: 1.5 }];
+    expect(errorsOf(raw).length).toBeGreaterThan(0);
+  });
+});

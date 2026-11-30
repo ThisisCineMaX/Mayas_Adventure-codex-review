@@ -109,3 +109,38 @@ describe('findReferenceErrors', () => {
     expectOne(refErrors((r) => (shoot(r).subject.sprite = 'ghost')), 'missing sprite "ghost"');
   });
 });
+
+describe('hook data references', () => {
+  it('flags a speaker portrait that is not an image', () => {
+    expectOne(refErrors((r) => ((r.speakers as Loose)['maya'].portrait = 'nope')), 'speaker maya: portrait "nope"');
+  });
+
+  it('flags an NPC portrait that is not an image', () => {
+    expectOne(refErrors((r) => (npc(r).portrait = 'nope')), 'npc sam: portrait "nope"');
+  });
+
+  it('flags an unknown shoot reviewer', () => {
+    expectOne(refErrors((r) => (shoot(r).reviewer = 'bob')), 'shoot s: unknown reviewer "bob"');
+  });
+
+  it('accepts an NPC as reviewer', () => {
+    expect(refErrors((r) => (shoot(r).reviewer = 'sam'))).toEqual([]);
+  });
+
+  it('flags a missing reveal image', () => {
+    expectOne(refErrors((r) => (shoot(r).reveal['3'] = 'nope')), 'shoot s: reveal "nope"');
+  });
+
+  it('requires maya and glorp speakers', () => {
+    const errors = refErrors((r) => delete (r.speakers as Loose)['glorp']);
+    expect(errors).toContain('speakers.json: missing built-in speaker "glorp"');
+  });
+
+  it('accepts any speakers.json id as a dialogue speaker', () => {
+    const errors = refErrors((r) => {
+      (r.speakers as Loose)['narrator'] = { name: 'Narrator', blip: 300 };
+      dlg(r).nodes.after.speaker = 'narrator';
+    });
+    expect(errors).toEqual([]);
+  });
+});

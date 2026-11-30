@@ -69,6 +69,9 @@ export function validRaw(): RawContent {
           thresholds: { two: 0.6, three: 0.82 },
         },
         reviews: { '0': 'zero', '1': 'one', '2': 'two', '3': 'three' },
+        pay: [0, 40, 90, 200],
+        reviewer: 'glorp',
+        reveal: { '1': 'reveal_1', '2': 'reveal_2', '3': 'reveal_3' },
       },
     },
     sprites: {
@@ -82,7 +85,14 @@ export function validRaw(): RawContent {
       },
     },
     assets: {
-      images: { bg: 'assets/bg.png' },
+      images: {
+        bg: 'assets/bg.png',
+        portrait_maya: 'assets/portrait_maya.png',
+        portrait_glorp: 'assets/portrait_glorp.png',
+        reveal_1: 'assets/reveal_1.png',
+        reveal_2: 'assets/reveal_2.png',
+        reveal_3: 'assets/reveal_3.png',
+      },
       spritesheets: { hero_tex: 'assets/hero.png' },
       tilesets: { tiles: 'assets/tiles.png' },
       tilemaps: { map: 'assets/map.json' },
@@ -92,6 +102,25 @@ export function validRaw(): RawContent {
       interact: { range: 28 },
       dialogue: { charsPerSecond: 45 },
       shoot: { flashMs: 120, reviewHoldMs: 900 },
+    },
+    speakers: {
+      maya: { name: 'Maya', portrait: 'portrait_maya', blip: 560 },
+      glorp: { name: 'Mr. Glorp', portrait: 'portrait_glorp', blip: 110 },
+    },
+    ui: {
+      title: { name: 'Title', tagline: 'Tag.', pressKey: 'Press Space' },
+      ageGate: { question: 'Adult?', details: 'Details.', yes: 'Yes', no: 'No', refused: 'Go away.' },
+      shoot: {
+        controls: 'Controls',
+        bestShot: 'BEST SHOT',
+        backToTown: 'Space: back to town',
+        shakeIt: 'Shake it!',
+        developing: 'Developing...',
+        paid: 'Paid {amount}$',
+      },
+      town: { money: '{amount}$', albumHint: 'Tab: album' },
+      album: { title: 'Album', locked: '???', empty: 'Nothing yet', close: 'Close' },
+      errors: { header: 'CONTENT ERRORS' },
     },
   });
 }

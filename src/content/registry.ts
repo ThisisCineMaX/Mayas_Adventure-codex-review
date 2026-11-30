@@ -5,15 +5,19 @@ import {
   NpcSchema,
   QuestSchema,
   ShootSchema,
+  SpeakersSchema,
   SpriteSchema,
   TuningSchema,
+  UiSchema,
   type Assets,
   type Dialogue,
   type Npc,
   type Quest,
   type Shoot,
+  type Speaker,
   type Sprite,
   type Tuning,
+  type Ui,
 } from './schema';
 
 /** Content files keyed by path relative to src/data/, e.g. "npcs/samantha.json". */
@@ -25,6 +29,8 @@ export type RawContent = {
   sprites: Record<string, unknown>;
   assets: unknown;
   tuning: unknown;
+  ui: unknown;
+  speakers: unknown;
 };
 
 export type ContentDb = {
@@ -35,6 +41,8 @@ export type ContentDb = {
   sprites: Map<string, Sprite>;
   assets: Assets;
   tuning: Tuning;
+  ui: Ui;
+  speakers: Record<string, Speaker>;
 };
 
 export class ContentError extends Error {
@@ -46,11 +54,23 @@ export class ContentError extends Error {
   }
 }
 
-/** Built-in speakers that are not NPC files. */
-export const SPEAKERS: Readonly<Record<string, string>> = { maya: 'Maya', glorp: 'Mr. Glorp' };
+export type SpeakerInfo = { name: string; portrait: string | null; blip: number };
+
+const DEFAULT_BLIP = 440;
+
+/** Name, portrait key and text-blip pitch for a speaker id: an NPC, else speakers.json, else defaults. */
+export function speakerInfo(db: ContentDb, id: string): SpeakerInfo {
+  const npc = db.npcs.get(id);
+  const speaker = db.speakers[id];
+  return {
+    name: npc?.name ?? speaker?.name ?? id,
+    portrait: npc?.portrait ?? speaker?.portrait ?? null,
+    blip: npc?.blip ?? speaker?.blip ?? DEFAULT_BLIP,
+  };
+}
 
 export function speakerName(db: ContentDb, id: string): string {
-  return db.npcs.get(id)?.name ?? SPEAKERS[id] ?? id;
+  return speakerInfo(db, id).name;
 }
 
 function parseOne<T>(schema: z.ZodType<T>, file: string, data: unknown, errors: string[]): T | undefined {
@@ -92,8 +112,10 @@ export function buildContent(raw: RawContent): ContentDb {
   const sprites = parseFolder(SpriteSchema, raw.sprites, errors);
   const assets = parseOne(AssetsSchema, 'assets.json', raw.assets, errors);
   const tuning = parseOne(TuningSchema, 'tuning.json', raw.tuning, errors);
-  if (errors.length > 0 || !assets || !tuning) throw new ContentError(errors);
-  return { npcs, dialogues, quests, shoots, sprites, assets, tuning };
+  const ui = parseOne(UiSchema, 'ui.json', raw.ui, errors);
+  const speakers = parseOne(SpeakersSchema, 'speakers.json', raw.speakers, errors);
+  if (errors.length > 0 || !assets || !tuning || !ui || !speakers) throw new ContentError(errors);
+  return { npcs, dialogues, quests, shoots, sprites, assets, tuning, ui, speakers };
 }
 
 /** Re-keys Vite glob results from "../data/npcs/x.json" to "npcs/x.json". */
@@ -113,5 +135,7 @@ export function loadContent(): ContentDb {
     sprites: rekey(import.meta.glob('../data/sprites/*.json', { eager: true, import: 'default' })),
     assets: Object.values(import.meta.glob('../data/assets.json', { eager: true, import: 'default' }))[0],
     tuning: Object.values(import.meta.glob('../data/tuning.json', { eager: true, import: 'default' }))[0],
+    ui: Object.values(import.meta.glob('../data/ui.json', { eager: true, import: 'default' }))[0],
+    speakers: Object.values(import.meta.glob('../data/speakers.json', { eager: true, import: 'default' }))[0],
   });
 }

@@ -1,0 +1,4 @@
+{
+  "maya": { "name": "Maya", "portrait": "portrait_maya", "blip": 560 },
+  "glorp": { "name": "Mr. Glorp", "portrait": "portrait_glorp", "blip": 110 }
+}

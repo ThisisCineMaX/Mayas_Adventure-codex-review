@@ -101,6 +101,37 @@ describe('quest tracker', () => {
   });
 });
 
+describe('money', () => {
+  it('addMoney adds and never goes below 0', () => {
+    expect(state.money).toBe(0);
+    applyEffects(state, [{ type: 'addMoney', amount: 30 }], db);
+    expect(state.money).toBe(30);
+    applyEffects(state, [{ type: 'addMoney', amount: -100 }], db);
+    expect(state.money).toBe(0);
+  });
+});
+
+describe('recordShootResult pay', () => {
+  it('pays only the improvement', () => {
+    expect(recordShootResult(state, 's', 1, 0.5, db)).toEqual({ improved: true, paid: 40 });
+    expect(recordShootResult(state, 's', 3, 0.9, db)).toEqual({ improved: true, paid: 160 });
+    expect(state.money).toBe(200);
+    expect(recordShootResult(state, 's', 2, 0.7, db)).toEqual({ improved: false, paid: 0 });
+    expect(state.money).toBe(200);
+  });
+
+  it('a 0-star first result is stored but pays nothing', () => {
+    expect(recordShootResult(state, 's', 0, 0, db)).toEqual({ improved: true, paid: 0 });
+    expect(state.money).toBe(0);
+  });
+
+  it('a better score at equal stars improves without paying', () => {
+    recordShootResult(state, 's', 2, 0.6, db);
+    expect(recordShootResult(state, 's', 2, 0.7, db)).toEqual({ improved: true, paid: 0 });
+    expect(state.money).toBe(90);
+  });
+});
+
 describe('recordShootResult', () => {
   it('recordShootResult keeps the best', () => {
     recordShootResult(state, 's', 2, 0.7, db);

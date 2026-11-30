@@ -7,10 +7,11 @@ export type GameState = {
   flags: Record<string, true>;
   quests: Record<string, { step: number; done: boolean }>;
   shoots: Record<string, { bestStars: Stars; bestScore: number }>;
+  money: number;
 };
 
 export function createState(): GameState {
-  return { flags: {}, quests: {}, shoots: {} };
+  return { flags: {}, quests: {}, shoots: {}, money: 0 };
 }
 
 /** Applies one effect's state change. Requests like startShoot change no state and are ignored here. */
@@ -24,6 +25,9 @@ export function applyStateEffect(state: GameState, effect: Effect): void {
       break;
     case 'startQuest':
       state.quests[effect.quest] ??= { step: 0, done: false };
+      break;
+    case 'addMoney':
+      state.money = Math.max(0, state.money + effect.amount);
       break;
     case 'startShoot':
       break;

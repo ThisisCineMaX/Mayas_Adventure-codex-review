@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Shoot } from '../content/schema';
 import { GameEvents, type ShootFinished } from '../game/events';
+import { speakerName } from '../content/registry';
 import { getSession } from '../game/session';
 import { recordShootResult } from '../systems/effects';
 import type { MoveInput } from '../systems/movement';
@@ -93,7 +94,7 @@ export class PhotoShootScene extends Phaser.Scene {
       .text(10, 8, '', { fontFamily: 'monospace', fontSize: '16px', color: '#F4ECD8', stroke: '#1A1A1F', strokeThickness: 3 })
       .setDepth(600);
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 6, 'Arrows/WASD aim · Q/E zoom · Space shoot · Esc leave', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 6, getSession().db.ui.shoot.controls, {
         fontFamily: 'monospace',
         fontSize: '10px',
         color: '#F4ECD8',
@@ -219,7 +220,12 @@ export class PhotoShootScene extends Phaser.Scene {
     this.phase = 'results';
     this.presses.clear();
     this.viewfinder.setVisible(false);
-    new ShootResults(this).show(best, this.shoot.reviews[String(best.stars) as '0' | '1' | '2' | '3'], 'Mr. Glorp');
+    const { db } = getSession();
+    new ShootResults(this, db.ui).show(
+      best,
+      this.shoot.reviews[String(best.stars) as '0' | '1' | '2' | '3'],
+      speakerName(db, this.shoot.reviewer),
+    );
   }
 
   /** Records the best shot (when asked and one exists), then returns to town. */

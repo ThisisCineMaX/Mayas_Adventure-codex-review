@@ -168,6 +168,91 @@ function pierBackground(path: string): void {
   c.save(path);
 }
 
+// 5×7 glyphs for the portrait initials.
+const GLYPHS: Record<string, string[]> = {
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01110'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+};
+
+function portrait(path: string, initial: string, bg: string, fg: string): void {
+  const c = new Canvas(64, 64);
+  c.fillRect(0, 0, 64, 64, bg);
+  c.fillRect(0, 0, 64, 2, fg);
+  c.fillRect(0, 62, 64, 2, fg);
+  c.fillRect(0, 0, 2, 64, fg);
+  c.fillRect(62, 0, 2, 64, fg);
+  const rows = GLYPHS[initial] ?? [];
+  const cell = 7;
+  const ox = Math.floor((64 - 5 * cell) / 2);
+  const oy = Math.floor((64 - 7 * cell) / 2);
+  rows.forEach((row, y) => {
+    [...row].forEach((bit, x) => {
+      if (bit === '1') c.fillRect(ox + x * cell, oy + y * cell, cell, cell, fg);
+    });
+  });
+  c.save(path);
+}
+
+function inStar(px: number, py: number, cx: number, cy: number, r: number): boolean {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.4;
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    pts.push([cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]);
+  }
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i] ?? [0, 0];
+    const [xj, yj] = pts[j] ?? [0, 0];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** 240×180 "developed photo": pier backdrop, tinted silhouette holding a baguette, big star watermark. */
+function reveal(path: string, stars: number): void {
+  const c = new Canvas(240, 180);
+  for (let y = 0; y < 180; y++) {
+    c.fillRect(0, y, 240, 1, y < 70 ? (y % 2 ? '#F0B79B' : '#EDB197') : y < 120 ? '#3B6E9C' : y % 10 === 9 ? '#5C3A22' : '#8B5E3C');
+  }
+  const tint = '#E8A0BF';
+  c.fillRect(100, 40, 40, 100, tint); // body
+  for (let y = 28; y < 52; y++) for (let x = 104; x < 136; x++) if ((x - 120) ** 2 + (y - 40) ** 2 < 144) c.setPixel(x, y, tint); // head
+  c.fillRect(100, 140, 14, 30, '#B87A97'); // legs
+  c.fillRect(126, 140, 14, 30, '#B87A97');
+  for (let i = 0; i < 60; i++) c.fillRect(138 + i, 112 - Math.floor(i * 0.7), 6, 4, i % 12 < 2 ? '#8E5A2B' : '#D9A055'); // baguette
+  for (let i = 0; i < stars; i++) {
+    const cx = 120 + (i - (stars - 1) / 2) * 44;
+    for (let y = 130; y < 178; y++) for (let x = Math.floor(cx) - 24; x < Math.floor(cx) + 24; x++) if (inStar(x, y, cx, 154, 22)) c.setPixel(x, y, '#FFE066');
+  }
+  c.save(path);
+}
+
+/** 640×360 shabby flat: bed, window, a pile of unpaid bills. */
+function flatBackground(path: string): void {
+  const c = new Canvas(640, 360);
+  c.fillRect(0, 0, 640, 360, '#6F6558');
+  for (let x = 0; x < 640; x += 32) c.fillRect(x, 0, 2, 280, '#675D50'); // wallpaper stripes
+  c.fillRect(0, 280, 640, 80, '#4A3A2C'); // floor
+  c.fillRect(0, 278, 640, 3, '#2E2218');
+  c.fillRect(420, 70, 120, 110, '#2A2A2E'); // window frame
+  c.fillRect(428, 78, 104, 94, '#9CC7E0');
+  c.fillRect(478, 78, 4, 94, '#2A2A2E');
+  c.fillRect(60, 200, 200, 70, '#8C4A52'); // bed
+  c.fillRect(60, 190, 40, 30, '#E2E2E6'); // pillow
+  c.fillRect(54, 270, 8, 14, '#2A2A2E');
+  c.fillRect(258, 270, 8, 14, '#2A2A2E');
+  for (let i = 0; i < 8; i++) c.fillRect(330 + (i % 3) * 6, 262 - i * 5, 44 - (i % 2) * 8, 5, i % 2 ? '#F4ECD8' : '#E8D9B0'); // bills
+  c.fillRect(330, 232, 44, 3, '#D9666E');
+  c.save(path);
+}
+
+portrait(`${OUT}/portraits/maya.png`, 'M', '#6E6E7A', '#F4ECD8');
+portrait(`${OUT}/portraits/glorp.png`, 'G', '#4C8C5A', '#E8F5C8');
+portrait(`${OUT}/portraits/samantha.png`, 'S', '#B7607F', '#FBE6EE');
+for (const n of [1, 2, 3]) reveal(`${OUT}/reveals/samantha_${n}.png`, n);
+flatBackground(`${OUT}/backgrounds/flat_placeholder.png`);
 characterSheet(MAYA, `${OUT}/sprites/maya_placeholder.png`);
 characterSheet(NPC, `${OUT}/sprites/npc_placeholder.png`);
 tileset(`${OUT}/tilesets/harbor_placeholder.png`);

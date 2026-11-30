@@ -32,5 +32,8 @@
     "1": "A human female and a bread. Which one is the food? Unclear. Paid anyway.",
     "2": "Exquisite. The baguette placement suggests an advanced civilization.",
     "3": "MAGNIFICENT. I have unzipped one layer of my human suit in her honor."
-  }
+  },
+  "pay": [0, 40, 90, 200],
+  "reviewer": "glorp",
+  "reveal": { "1": "reveal_samantha_1", "2": "reveal_samantha_2", "3": "reveal_samantha_3" }
 }

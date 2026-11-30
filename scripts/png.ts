@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { PNG } from 'pngjs';
 
 /** A tiny RGBA canvas for generating placeholder pixel art. Colors are "#RRGGBB" or null (transparent). */
@@ -32,6 +32,8 @@ export class Canvas {
   }
 
   save(path: string): void {
+    // Real art lives next to the placeholders and must never be overwritten by the generator.
+    if (!basename(path).includes('_placeholder')) throw new Error(`generator may only write *_placeholder files: ${path}`);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, PNG.sync.write(this.png));
   }

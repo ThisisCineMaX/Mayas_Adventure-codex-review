@@ -248,10 +248,10 @@ function flatBackground(path: string): void {
   c.save(path);
 }
 
-portrait(`${OUT}/portraits/maya.png`, 'M', '#6E6E7A', '#F4ECD8');
-portrait(`${OUT}/portraits/glorp.png`, 'G', '#4C8C5A', '#E8F5C8');
-portrait(`${OUT}/portraits/samantha.png`, 'S', '#B7607F', '#FBE6EE');
-for (const n of [1, 2, 3]) reveal(`${OUT}/reveals/samantha_${n}.png`, n);
+portrait(`${OUT}/portraits/maya_placeholder.png`, 'M', '#6E6E7A', '#F4ECD8');
+portrait(`${OUT}/portraits/glorp_placeholder.png`, 'G', '#4C8C5A', '#E8F5C8');
+portrait(`${OUT}/portraits/samantha_placeholder.png`, 'S', '#B7607F', '#FBE6EE');
+for (const n of [1, 2, 3]) reveal(`${OUT}/reveals/samantha_${n}_placeholder.png`, n);
 flatBackground(`${OUT}/backgrounds/flat_placeholder.png`);
 characterSheet(MAYA, `${OUT}/sprites/maya_placeholder.png`);
 characterSheet(NPC, `${OUT}/sprites/npc_placeholder.png`);

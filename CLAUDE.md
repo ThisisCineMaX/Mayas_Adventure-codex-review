@@ -10,9 +10,11 @@ Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks an
 | --- | --- |
 | `npm run dev` | Vite dev server at http://localhost:5173 with hot reload |
 | `npm run check` | Typecheck and all tests. **Run this before calling any task done.** |
-| `npm test` | Vitest once (`npm run test:watch` to watch) |
+| `npm test` | Vitest once (`npm run test:watch` to watch). Always go through npm: `scripts/vitest.mjs` fixes a Windows bug where a lowercase drive letter (`c:`) breaks every test file. |
 | `npm run build` | Typecheck, then a static build in `dist/` (zip it for itch.io) |
-| `npm run gen:placeholders` | Regenerate placeholder PNGs and the placeholder map (added in the prototype) |
+| `npm run gen:placeholders` | Regenerate placeholder PNGs and the placeholder map (overwrites `public/assets/maps/old_harbor.json`) |
+
+**Dev helpers (dev server only):** in the photo shoot, F2 shows live framing/timing/total scores for tuning. In the browser console, `__game` is the Phaser game and `__session()` returns the content and GameState.
 
 ## Stack
 
@@ -178,20 +180,20 @@ A quest starts through a `startQuest` effect. After every state change the quest
     "scale": 3,
     "box": { "w": 72, "h": 168 },
     "focus": { "x": 36, "y": 30 },
-    "path": [{ "x": 180, "y": 190 }, { "x": 460, "y": 200 }, { "x": 320, "y": 170 }],
+    "path": [{ "x": 200, "y": 300 }, { "x": 440, "y": 312 }, { "x": 320, "y": 290 }],
     "speed": 40
   },
   "poses": [
-    { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [900, 1400], "weight": 3, "moves": false },
-    { "state": "fidget", "cue": "*adjusts baguette*", "quality": 0.5, "durationMs": [600, 1000], "weight": 2, "moves": true },
+    { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [600, 900], "weight": 2, "moves": false },
+    { "state": "fidget", "cue": "*adjusts baguette*", "quality": 0.4, "durationMs": [700, 1200], "weight": 4, "moves": true },
     { "state": "blink", "cue": "–_–", "quality": 0.0, "durationMs": [150, 250], "weight": 2, "moves": false },
     { "state": "sneeze", "cue": "ACHOO! *flour cloud*", "quality": 0.0, "durationMs": [400, 600], "weight": 1, "moves": false }
   ],
-  "viewfinder": { "aspect": 1.5, "widths": [360, 260, 180], "speed": 220 },
+  "viewfinder": { "aspect": 1.5, "widths": [420, 330, 240], "speed": 220 },
   "scoring": {
     "weights": { "framing": 0.5, "timing": 0.5 },
-    "framing": { "thirds": 0.5, "fill": 0.5, "idealFill": 0.4 },
-    "thresholds": { "two": 0.6, "three": 0.82 }
+    "framing": { "thirds": 0.5, "fill": 0.5, "idealFill": 0.17 },
+    "thresholds": { "two": 0.6, "three": 0.85 }
   },
   "reviews": {
     "0": "You photographed a pier. My planet has piers. Unpaid.",

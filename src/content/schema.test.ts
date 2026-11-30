@@ -85,6 +85,18 @@ describe('hook data schemas', () => {
     expect(db.shoots.get('s')?.pay).toEqual([0, 40, 90, 200]);
   });
 
+  it('rejects a zero-length windup duration', () => {
+    const raw = validRaw();
+    shoot(raw).poses[0].windup = { cue: 'huff', durationMs: [0, 0] };
+    expect(errorsOf(raw).length).toBeGreaterThan(0);
+  });
+
+  it('rejects a windup duration with min > max', () => {
+    const raw = validRaw();
+    shoot(raw).poses[0].windup = { cue: 'huff', durationMs: [400, 200] };
+    expect(errorsOf(raw).join(' ')).toContain('min <= max');
+  });
+
   it('rejects pay that decreases', () => {
     const raw = validRaw();
     shoot(raw).pay = [0, 40, 30, 200];

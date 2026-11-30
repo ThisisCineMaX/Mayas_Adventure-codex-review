@@ -134,11 +134,16 @@ describe('PoseTimeline', () => {
     let trials = 0;
     let caught = 0;
     for (let i = 0; i < 3000; i++) {
-      const c = nextPhase(t);
-      if (c.phase !== 'main' || c.state !== 'pose') continue;
-      trials++;
-      // A press 250 ms after the main phase starts lands inside it if the phase lasts longer than that.
-      if (c.durationMs > 250) caught++;
+      const c = t.current;
+      if (c.phase === 'main' && c.state === 'pose') {
+        trials++;
+        t.update(250);
+        const after = t.current;
+        if (after.phase === 'main' && after.state === 'pose' && after.progress < 1) caught++;
+        t.update(c.durationMs - 250); // finish this phase
+      } else {
+        t.update(c.durationMs);
+      }
     }
     expect(trials).toBeGreaterThan(100);
     expect(caught / trials).toBeGreaterThanOrEqual(0.9);

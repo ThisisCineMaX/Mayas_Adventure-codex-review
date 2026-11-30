@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findMapErrors } from './mapCheck';
-import { buildContent, type ContentDb } from './registry';
+import { findWorldErrors } from './mapWorld';
+import { buildContent, type ContentDb, type RawContent } from './registry';
 import { validRaw } from './testFixtures';
 
 function db(withMaya = true): ContentDb {
@@ -52,10 +53,10 @@ describe('findMapErrors', () => {
     expect(findMapErrors('m', m, db())).toEqual(['map m: tileset "other" is not in assets.tilesets']);
   });
 
-  it('flags a missing player spawn', () => {
+  it('flags a map without any spawn', () => {
     const m = map();
     m.layers[2]!.objects = m.layers[2]!.objects!.filter((o) => o.type !== 'spawn');
-    expect(findMapErrors('m', m, db())).toEqual(['map m: needs exactly one "spawn" object named "player" (found 0)']);
+    expect(findMapErrors('m', m, db())).toEqual(['map m: needs at least one "spawn" object']);
   });
 
   it('flags an NPC object naming an unknown npcId', () => {
@@ -70,5 +71,109 @@ describe('findMapErrors', () => {
 
   it('flags something that is not a map at all', () => {
     expect(findMapErrors('m', null, db())).toEqual(['map m: not a Tiled JSON map']);
+  });
+});
+
+const exitObj = (over: Record<string, unknown> = {}) => ({
+  name: 'door', type: 'exit', x: 0, y: 0, width: 16, height: 16,
+  properties: [{ name: 'to', type: 'string', value: 'old_harbor' }, { name: 'spawn', type: 'string', value: 'player' }],
+  ...over,
+});
+
+describe('exits, actions and spawns', () => {
+  it('rejects a spawn inside an exit', () => {
+    const m = map();
+    m.layers[2]!.objects!.push(exitObj({ x: 0, y: 0, width: 16, height: 16 }) as never);
+    expect(findMapErrors('m', m, db())).toEqual(['map m: spawn "player" lies inside the exit to "old_harbor"']);
+  });
+
+  it('accepts a spawn just outside an exit', () => {
+    const m = map();
+    m.layers[2]!.objects!.push(exitObj({ x: 8, y: 8, width: 16, height: 16 }) as never);
+    m.layers[2]!.objects![0]!.x = 7;
+    expect(findMapErrors('m', m, db())).toEqual([]);
+  });
+
+  it('rejects an exit to an unknown place', () => {
+    const m = map();
+    m.layers[2]!.objects!.push(exitObj({ x: 100, y: 100, properties: [{ name: 'to', type: 'string', value: 'mars' }, { name: 'spawn', type: 'string', value: 'player' }] }) as never);
+    expect(findMapErrors('m', m, db())).toEqual(['map m: exit names unknown place "mars"']);
+  });
+
+  it('rejects duplicate spawn names', () => {
+    const m = map();
+    m.layers[2]!.objects!.push({ name: 'player', type: 'spawn', x: 50, y: 50 } as never);
+    expect(findMapErrors('m', m, db())).toEqual(['map m: duplicate spawn name "player"']);
+  });
+
+  it('rejects an unknown action', () => {
+    const m = map();
+    m.layers[2]!.objects!.push({ name: 'a', type: 'action', x: 60, y: 60, properties: [{ name: 'action', type: 'string', value: 'dance' }] } as never);
+    expect(findMapErrors('m', m, db())).toEqual(['map m: action object at 60,60 has unknown action "dance"']);
+  });
+
+  it('accepts sleep and board actions', () => {
+    const m = map();
+    for (const a of ['sleep', 'board']) {
+      m.layers[2]!.objects!.push({ name: a, type: 'action', x: 60, y: 60, properties: [{ name: 'action', type: 'string', value: a }] } as never);
+    }
+    expect(findMapErrors('m', m, db())).toEqual([]);
+  });
+});
+
+function twoPlaceRaw(): RawContent {
+  const raw = validRaw();
+  (raw.sprites as Record<string, Record<string, unknown>>)['sprites/maya.json'] = {
+    ...(raw.sprites as Record<string, Record<string, unknown>>)['sprites/hero.json'],
+    id: 'maya',
+  };
+  (raw.assets as { tilemaps: Record<string, string> }).tilemaps['room_map'] = 'assets/room.json';
+  (raw.places as Record<string, unknown>)['places/room.json'] = { id: 'room', name: 'Room', map: 'room_map', kind: 'interior' };
+  return raw;
+}
+
+describe('findWorldErrors', () => {
+  const room = () => {
+    const m = map();
+    m.layers[2]!.objects = [
+      { name: 'door_in', type: 'spawn', x: 40, y: 40 },
+      exitObj({ x: 0, y: 0, properties: [{ name: 'to', type: 'string', value: 'old_harbor' }, { name: 'spawn', type: 'string', value: 'from_room' }] }),
+    ] as never;
+    return m;
+  };
+  const harbor = () => {
+    const m = map();
+    m.layers[2]!.objects!.push(exitObj({ x: 100, y: 100, properties: [{ name: 'to', type: 'string', value: 'room' }, { name: 'spawn', type: 'string', value: 'door_in' }] }) as never);
+    m.layers[2]!.objects!.push({ name: 'from_room', type: 'spawn', x: 120, y: 140 } as never);
+    return m;
+  };
+
+  it('accepts a two-place fixture world', () => {
+    const d = buildContent(twoPlaceRaw());
+    expect(findWorldErrors({ map: harbor(), room_map: room() }, d)).toEqual([]);
+    expect(findMapErrors('map', harbor(), d)).toEqual([]);
+    expect(findMapErrors('room_map', room(), d)).toEqual([]);
+  });
+
+  it('rejects an exit whose target spawn is missing', () => {
+    const h = harbor();
+    h.layers[2]!.objects![2]!.properties![1]!.value = 'nowhere';
+    expect(findWorldErrors({ map: h, room_map: room() }, buildContent(twoPlaceRaw()))).toEqual([
+      'place old_harbor: exit to "room" names missing spawn "nowhere"',
+    ]);
+  });
+
+  it('world.start must point at an existing spawn', () => {
+    const raw = twoPlaceRaw();
+    (raw.world as { start: { spawn: string } }).start.spawn = 'nope';
+    expect(findWorldErrors({ map: harbor(), room_map: room() }, buildContent(raw))).toEqual([
+      'world.json: start.spawn "nope" is not a spawn in place "old_harbor"',
+    ]);
+  });
+
+  it('rejects a place whose map is not loaded by assets.json', () => {
+    const raw = twoPlaceRaw();
+    delete (raw.assets as { tilemaps: Record<string, string> }).tilemaps['room_map'];
+    expect(findWorldErrors({ map: harbor() }, buildContent(raw))).toContain('place room: map "room_map" is not in assets.tilemaps');
   });
 });

@@ -48,8 +48,11 @@ export function parseSave(text: string | null, db: ContentDb): GameState | null 
   const result = SaveSchema.safeParse(json);
   if (!result.success) return null;
   const s = result.data.state;
+  const placeKnown = db.places.has(s.place);
   return {
     ...s,
+    place: placeKnown ? s.place : db.world.start.place,
+    position: placeKnown ? s.position : null,
     quests: keepKnown(s.quests, (id) => db.quests.has(id)),
     shoots: keepKnown(s.shoots, (id) => db.shoots.has(id)),
     items: keepCounts(s.items, (id) => db.items.has(id)),

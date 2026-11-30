@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
 import { findMapErrors } from '../content/mapCheck';
+import { findWorldErrors } from '../content/mapWorld';
 import { ContentError, loadContent, type ContentDb } from '../content/registry';
 import { findReferenceErrors } from '../content/validate';
 import { initSfx } from '../audio/sfx';
@@ -48,9 +49,12 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     if (this.db) {
+      const maps: Record<string, unknown> = {};
       for (const key of Object.keys(this.db.assets.tilemaps)) {
-        this.errors.push(...findMapErrors(key, this.cache.tilemap.get(key)?.data, this.db));
+        maps[key] = this.cache.tilemap.get(key)?.data;
+        this.errors.push(...findMapErrors(key, maps[key], this.db));
       }
+      this.errors.push(...findWorldErrors(maps, this.db));
     }
     if (!this.db || this.errors.length > 0) {
       this.showErrors();

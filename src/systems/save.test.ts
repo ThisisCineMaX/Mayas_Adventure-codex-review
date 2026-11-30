@@ -54,6 +54,12 @@ describe('save', () => {
     expect(got?.hearts).toEqual({ sam: { points: 140, giftDay: 3, chatDay: 4 } });
   });
 
+  it('parseSave resets an unknown place to world.start.place with position null', () => {
+    const got = parseSave(withState((s) => { s['place'] = 'atlantis'; }), db);
+    expect(got?.place).toBe(db.world.start.place);
+    expect(got?.position).toBeNull();
+  });
+
   it('parseSave drops unknown items', () => {
     const text = withState((s) => {
       const items = s['items'] as Record<string, unknown>;

@@ -7,6 +7,7 @@ import {
   ItemSchema,
   ShopSchema,
   NpcSchema,
+  PlaceSchema,
   QuestSchema,
   SfxSchema,
   ShootSchema,
@@ -22,6 +23,7 @@ import {
   type Item,
   type Shop,
   type Npc,
+  type Place,
   type Quest,
   type Sfx,
   type Shoot,
@@ -43,6 +45,7 @@ export type RawContent = {
   items: Record<string, unknown>;
   shops: Record<string, unknown>;
   contracts: Record<string, unknown>;
+  places: Record<string, unknown>;
   assets: unknown;
   tuning: unknown;
   ui: unknown;
@@ -61,6 +64,7 @@ export type ContentDb = {
   items: Map<string, Item>;
   shops: Map<string, Shop>;
   contracts: Map<string, Contract>;
+  places: Map<string, Place>;
   assets: Assets;
   tuning: Tuning;
   ui: Ui;
@@ -146,6 +150,7 @@ export function buildContent(raw: RawContent): ContentDb {
   const items = parseFolder(ItemSchema, raw.items, errors);
   const shops = parseFolder(ShopSchema, raw.shops, errors);
   const contracts = parseFolder(ContractSchema, raw.contracts, errors);
+  const places = parseFolder(PlaceSchema, raw.places, errors);
   const assets = parseOne(AssetsSchema, 'assets.json', raw.assets, errors);
   const tuning = parseOne(TuningSchema, 'tuning.json', raw.tuning, errors);
   const ui = parseOne(UiSchema, 'ui.json', raw.ui, errors);
@@ -153,7 +158,7 @@ export function buildContent(raw: RawContent): ContentDb {
   const sfx = parseOne(SfxSchema, 'sfx.json', raw.sfx, errors);
   const world = parseOne(WorldSchema, 'world.json', raw.world, errors);
   if (errors.length > 0 || !assets || !tuning || !ui || !speakers || !sfx || !world) throw new ContentError(errors);
-  return { npcs, dialogues, quests, shoots, cutscenes, sprites, items, shops, contracts, assets, tuning, ui, speakers, sfx, world };
+  return { npcs, dialogues, quests, shoots, cutscenes, sprites, items, shops, contracts, places, assets, tuning, ui, speakers, sfx, world };
 }
 
 /** Re-keys Vite glob results from "../data/npcs/x.json" to "npcs/x.json". */
@@ -175,6 +180,7 @@ export function loadContent(): ContentDb {
     items: rekey(import.meta.glob('../data/items/*.json', { eager: true, import: 'default' })),
     shops: rekey(import.meta.glob('../data/shops/*.json', { eager: true, import: 'default' })),
     contracts: rekey(import.meta.glob('../data/contracts/*.json', { eager: true, import: 'default' })),
+    places: rekey(import.meta.glob('../data/places/*.json', { eager: true, import: 'default' })),
     assets: Object.values(import.meta.glob('../data/assets.json', { eager: true, import: 'default' }))[0],
     tuning: Object.values(import.meta.glob('../data/tuning.json', { eager: true, import: 'default' }))[0],
     ui: Object.values(import.meta.glob('../data/ui.json', { eager: true, import: 'default' }))[0],

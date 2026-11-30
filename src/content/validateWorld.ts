@@ -1,6 +1,9 @@
 import type { ContentDb } from './registry';
 import { conditionErrors, effectErrors } from './validateRules';
 
+/** Effects the contract reward handler does not run. */
+const IGNORED_IN_REWARD = new Set(['startShoot', 'openShop', 'claimContract']);
+
 /** Cross-reference checks for the Phase B content (items, and later shops, contracts and places). */
 export function findWorldReferenceErrors(db: ContentDb): string[] {
   const errors: string[] = [];
@@ -18,9 +21,19 @@ export function findWorldReferenceErrors(db: ContentDb): string[] {
     }
   }
   for (const contract of db.contracts.values()) {
-    // `place` is checked once places exist (Task 7).
+    if (!db.places.has(contract.place)) errors.push(`contract ${contract.id}: missing place "${contract.place}"`);
     for (const target of contract.targets) {
       if (!db.npcs.has(target)) errors.push(`contract ${contract.id}: missing NPC "${target}"`);
+    }
+    for (const target of contract.targets) {
+      if (db.npcs.has(target) && ![...db.shoots.values()].some((s) => s.npc === target)) {
+        errors.push(`contract ${contract.id}: target "${target}" has no shoot, so the contract could never be completed`);
+      }
+    }
+    for (const effect of contract.reward ?? []) {
+      if (IGNORED_IN_REWARD.has(effect.type)) {
+        errors.push(`contract ${contract.id}: reward may not use "${effect.type}" (it would be ignored)`);
+      }
     }
     errors.push(...effectErrors(db, `contract ${contract.id}`, contract.reward));
   }

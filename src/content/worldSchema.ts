@@ -42,3 +42,12 @@ export const ContractSchema = z.strictObject({
   reward: Effects,
 });
 export type Contract = z.infer<typeof ContractSchema>;
+
+/** A place Maya can be in: `map` is the tilemap key in assets.json. */
+export const PlaceSchema = z.strictObject({
+  id: Id,
+  name: Text,
+  map: Id,
+  kind: z.enum(['outdoor', 'interior']),
+});
+export type Place = z.infer<typeof PlaceSchema>;

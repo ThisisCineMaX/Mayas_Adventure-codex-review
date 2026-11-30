@@ -121,7 +121,9 @@ describe('findReferenceErrors', () => {
   });
 
   it('flags a shoot with a missing NPC or subject sprite', () => {
-    expectOne(refErrors((r) => (shoot(r).npc = 'nobody')), 'missing NPC "nobody"');
+    // The contract for sam then also has no shoot; only the shoot's own error is checked here.
+    const errors = refErrors((r) => (shoot(r).npc = 'nobody'));
+    expect(errors.filter((e) => e.startsWith('shoot s'))).toEqual(['shoot s: missing NPC "nobody"']);
     expectOne(refErrors((r) => (shoot(r).subject.sprite = 'ghost')), 'missing sprite "ghost"');
   });
 });
@@ -236,6 +238,26 @@ describe('hook data references', () => {
       refErrors((r) => { contract(r).reward = [{ type: 'giveItem', item: 'nope_item' }]; }),
       'contract c1: missing item "nope_item"',
     );
+  });
+
+  it('flags a contract in an unknown place', () => {
+    expectOne(refErrors((r) => { (r.contracts as Loose)['contracts/c1.json'].place = 'mars'; }), 'contract c1: missing place "mars"');
+  });
+
+  it('flags a contract target that has no shoot', () => {
+    expectOne(
+      refErrors((r) => {
+        (r.npcs as Loose)['npcs/kim.json'] = { id: 'kim', name: 'Kim', role: 'target', sprite: 'hero', dialogue: 'sam' };
+        (r.contracts as Loose)['contracts/c1.json'].targets = ['kim'];
+      }),
+      'contract c1: target "kim" has no shoot',
+    );
+  });
+
+  it('flags a contract reward that would be ignored', () => {
+    for (const effect of [{ type: 'startShoot', shoot: 's' }, { type: 'openShop', shop: 'kiosk' }, { type: 'claimContract', contract: 'c1' }]) {
+      expectOne(refErrors((r) => { (r.contracts as Loose)['contracts/c1.json'].reward = [effect]; }), `reward may not use "${effect.type}"`);
+    }
   });
 
   it('flags a shop stock condition naming a missing quest', () => {

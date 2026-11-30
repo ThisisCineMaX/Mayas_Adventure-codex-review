@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { findMapErrors } from './mapCheck';
+import { findWorldErrors } from './mapWorld';
 import { loadContent } from './registry';
 
 // Checks the files Phaser will load against the content that names them.
@@ -49,6 +50,13 @@ describe('asset files', () => {
         expect(new Set(animation?.frames).size).toBe(count);
       }
     }
+  });
+});
+
+describe('world', () => {
+  it('passes the same world checks Boot runs', () => {
+    const maps = Object.fromEntries(Object.keys(db.assets.tilemaps).map((key) => [key, readMap(key)]));
+    expect(findWorldErrors(maps, db)).toEqual([]);
   });
 });
 

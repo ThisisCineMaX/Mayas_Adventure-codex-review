@@ -113,6 +113,9 @@ export function validRaw(): RawContent {
         reward: [{ type: 'giveItem', item: 'truffle' }, { type: 'setFlag', flag: 'c1_reward' }],
       },
     },
+    places: {
+      'places/old_harbor.json': { id: 'old_harbor', name: 'Old Harbor', map: 'map', kind: 'outdoor' },
+    },
     assets: {
       images: {
         icon_placeholder: 'assets/icon.png',

@@ -35,7 +35,7 @@ It is a spiritual successor to Mausland's *Frank's Adventure* Flash series (2003
 - Combat, levelling or RPG stats.
 - Voice acting, 3D, mobile app stores, console.
 - Monetization. That is decided after release #1.
-- A big open world. One dense district beats three empty ones.
+- ~~A big open world. One dense district beats three empty ones.~~ Superseded Nov 30, 2026: the world is now Port Peachy with several districts and day trips, every place dense. See [the world and loop design](superpowers/specs/2026-11-30-world-and-loop-design.md), which also replaces the release #1 scope below.
 
 **Anti-goals (a failure even if it works)**
 

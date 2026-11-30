@@ -1,8 +1,8 @@
 # Maya's Adventuretrip
 
-Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks and bribes her way through a top-down pixel-art town to collect willing portraits for an alien client. Design lives in [docs/Maya's Adventuretrip — Concept Design.md](docs/Maya's%20Adventuretrip%20—%20Concept%20Design.md); Maya's sprite spec is in [docs/Maya Sprite Brief.md](docs/Maya%20Sprite%20Brief.md). Read the concept doc before adding content.
+Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks and bribes her way through Port Peachy, a top-down pixel-art city, to collect willing portraits for an alien client. The world (districts, day trips, the full item/hearts/travel loop, build order) is in [docs/superpowers/specs/2026-11-30-world-and-loop-design.md](docs/superpowers/specs/2026-11-30-world-and-loop-design.md); the original concept lives in [docs/Maya's Adventuretrip — Concept Design.md](docs/Maya's%20Adventuretrip%20—%20Concept%20Design.md); Maya's sprite spec is in [docs/Maya Sprite Brief.md](docs/Maya%20Sprite%20Brief.md). Read the world design and the concept doc before adding content; where they differ, the world design wins.
 
-**Current stage:** full prototype. Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album) is done and merged into `prototype`, the working branch; Phase B (trading loop, second target) is next. Plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
+**Current stage:** full prototype. Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album) is done and merged into `prototype`, the working branch; Phase B "The Loop" from the world design (items, hearts, shops, scandal board, Glorp's office, saving, a bigger Old Harbor) is next. Plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
 
 ## Commands
 
@@ -46,7 +46,7 @@ index.html              Page shell; mounts the canvas in #game
 vite.config.ts          Vite and Vitest config (base './' for itch.io)
 public/assets/          Files Phaser loads at runtime, served as-is
   sprites/              Character sheets (PNG); layouts described in src/data/sprites/
-  tilesets/             Tileset PNGs (one art pack only, never mix pixel sizes)
+  tilesets/             Tileset PNGs, our own art by Codex, one per place (never mix pixel sizes)
   maps/                 Tiled maps, JSON export, tilesets embedded
   backgrounds/          Photo shoot sets and cutscene rooms
   portraits/            64×64 dialogue portraits (Codex)
@@ -354,11 +354,11 @@ Several agents work on this repo at once. Stay inside your files so nobody overw
 
 | Agent | Does | Owns |
 | --- | --- | --- |
-| Max (human) | Direction, tone, playtests, picks asset packs | Everything, final say |
+| Max (human) | Direction, tone, playtests, own characters (`docs/characters/`), art references | Everything, final say |
 | Lead (main Claude Code session) | Plans, reviews, merges, this file | `docs/`, `CLAUDE.md` |
 | Implementer / reviewer agents | One plan task each, test-first | The files the task lists |
 | Writer agent | Dialogue and jokes as JSON | `src/data/dialogue/`, `src/data/cutscenes/`, text fields in `src/data/*.json` |
-| Codex | Pixel art per [docs/briefs/codex-art.md](docs/briefs/codex-art.md), on branch `codex-art` | `public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `src/data/sprites/`, art keys in `src/data/assets.json` |
+| Codex | Pixel art per [docs/briefs/codex-art.md](docs/briefs/codex-art.md), on branch `codex-art` | `public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `public/assets/tilesets/`, `src/data/sprites/`, art keys in `src/data/assets.json` |
 
 The tone: an homage to the *Frank's Adventure* Flash games (deadpan, weird small town, collect the set for an odd client) with a deeper loop. The vibe Max wants: fun, shocked, aroused, sexy, addictive.
 

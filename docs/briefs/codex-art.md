@@ -9,13 +9,13 @@ Replace the placeholder art the game generates with real pixel art that matches 
 ## Non-goals (don't do these)
 
 - No code changes outside `src/data/sprites/` and `src/data/assets.json`. Scenes, systems and tests belong to the Claude agents.
-- No tilesets: Max is picking one itch.io pack for the town.
+- No maps: you draw the tiles, the lead lays out the maps in Tiled from them.
 - No music or sound.
-- No new characters beyond the list below.
+- No new characters beyond the list below (plus Grace and Stasia, Max's own characters).
 
 ## What you own
 
-`public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `src/data/sprites/`, and the matching keys in `src/data/assets.json` (`spritesheets` and `images`). Work on your own branch (`codex-art`, based on `prototype`, where Phase A is merged); Max or the lead merges it into `prototype`.
+`public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `public/assets/tilesets/` (except `*_placeholder.png`), `src/data/sprites/`, and the matching keys in `src/data/assets.json` (`spritesheets` and `images`). Work on your own branch (`codex-art`, based on `prototype`, where Phase A is merged); Max or the lead merges it into `prototype`.
 
 **How to swap a placeholder:** the game loads images by key from `src/data/assets.json` (e.g. `"portrait_maya": "assets/portraits/maya_placeholder.png"`). Add your file under a real name without `_placeholder` (e.g. `assets/portraits/maya.png`) and repoint that key's path. Never edit or overwrite `*_placeholder.png` files: they belong to `npm run gen:placeholders`, which refuses to write anything else.
 
@@ -35,6 +35,8 @@ Replace the placeholder art the game generates with real pixel art that matches 
 | 3 | `public/assets/sprites/glorp.png` + `src/data/sprites/glorp.json` | Mr. Glorp full body for the intro cutscene: suit too big, hat, the rubber face slightly slipping. idle (4) down/left/right | `npc_placeholder` in `src/data/cutscenes/intro.json` actor (the lead updates that line; cutscenes aren't yours) |
 | 4 | `public/assets/reveals/reveal_samantha_1.png`, `_2.png`, `_3.png` | 240×180 polaroid photo contents, pixel art, pier at sunset. ★: blurry, mid-blink, baguette crooked, flour everywhere — funny. ★★: decent pose, apron-only, baguette carefully placed. ★★★: glorious, nude behind the baguette and a perfectly timed flour cloud, sunset glow, a seagull photobomb | the generated reveal placeholders |
 | 5 | `public/assets/portraits/portrait_*` expressions (optional) | 3 extra per character: `_happy`, `_shocked`, `_smug` | — |
+| 6 | `public/assets/tilesets/old_harbor.png` + `docs/briefs/tiles/old_harbor.md` (legend) | **Our own town art, the biggest visual upgrade; start as soon as 1–4 are done.** 16×16 tiles, one PNG per place, art direction from [the world design](../superpowers/specs/2026-11-30-world-and-loop-design.md#art-direction): exaggerated Lisbon + Amalfi harbor town, warm stone, peeling pastel paint, coral/terracotta roofs, laundry lines, teal water, sunset light. Contents: ground (warm cobblestone, sand, grass patches, stairs), water with shore and harbor-wall edges (a full edge/corner set), pier planks; building kit (pastel walls in 4 colours, terracotta roofs, doors, windows with shutters, balconies, awnings, laundry lines); props (street lamps, benches, crates, nets, rowing boats, café tables with umbrellas, planters, a fish stall); landmarks as multi-tile pieces: the lighthouse, Samantha's pink bistro, the harbor chapel, the fish market, The Peachy Post office, Maya's run-down flat building. Optional: 4-frame water shimmer. The legend lists each tile's index, what it is, and whether it should block movement (`collides`). Don't add the `tilesets` key to `assets.json`: the lead adds it with the first map that uses the tiles | `harbor_placeholder` tiles |
+| 7 | `public/assets/tilesets/neon_mile.png` + legend | Same kit for Neon Mile at night: Miami Vice / South Beach, magenta and cyan neon signs (club, karaoke, casino, Stasia's tattoo parlour, diner), wet street reflections, palm trees, art-deco facades | — (new place, Phase C) |
 
 ## Acceptance checks (run these yourself)
 

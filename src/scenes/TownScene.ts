@@ -1,15 +1,27 @@
 import Phaser from 'phaser';
+import type { Direction } from '../content/schema';
+import { NpcSprite } from '../entities/NpcSprite';
 import { Player } from '../entities/Player';
+import { GameEvents, type DialogueClosed, type ShootFinished } from '../game/events';
 import { getSession } from '../game/session';
+import { findInteractTarget } from '../systems/interact';
+import { latchKeys, type PressLatch } from '../ui/pressLatch';
 
 const MAP_KEY = 'old_harbor';
 const ABOVE_DEPTH = 10000;
+/** After a dialogue closes or the scene wakes, ignore interact this long so one press can't reopen it. */
+const INTERACT_COOLDOWN_MS = 150;
+const OPPOSITE: Record<Direction, Direction> = { down: 'up', up: 'down', left: 'right', right: 'left' };
 
-/** One screen of Old Harbor: the Tiled map, Maya and (from Task 7) the NPCs. */
+/** One screen of Old Harbor: the Tiled map, Maya and the NPCs she can talk to. */
 export class TownScene extends Phaser.Scene {
   player!: Player;
   map!: Phaser.Tilemaps.Tilemap;
   ground!: Phaser.Tilemaps.TilemapLayer;
+  npcs: NpcSprite[] = [];
+  private presses!: PressLatch;
+  private talking = false;
+  private interactBlockedUntil = 0;
 
   constructor() {
     super('Town');
@@ -17,6 +29,8 @@ export class TownScene extends Phaser.Scene {
 
   create(): void {
     const { db } = getSession();
+    this.npcs = [];
+    this.talking = false;
     this.map = this.make.tilemap({ key: MAP_KEY });
     const tilesets = this.map.tilesets.map((ts) => {
       const added = this.map.addTilesetImage(ts.name, ts.name);
@@ -33,12 +47,71 @@ export class TownScene extends Phaser.Scene {
     this.player = new Player(this, spawn.x ?? 0, spawn.y ?? 0, maya, db.tuning.player.walkSpeed);
     this.physics.add.collider(this.player, this.ground);
 
+    for (const obj of this.entities().filter((o) => o.type === 'npc')) {
+      const npcId = (obj.properties as { name: string; value: unknown }[] | undefined)?.find((p) => p.name === 'npcId')?.value;
+      const npc = db.npcs.get(String(npcId));
+      const sprite = npc && db.sprites.get(npc.sprite);
+      if (!npc || !sprite) throw new Error(`map NPC "${obj.name}" names unknown npcId "${String(npcId)}"`);
+      const npcSprite = new NpcSprite(this, obj.x ?? 0, obj.y ?? 0, npc, sprite);
+      this.npcs.push(npcSprite);
+      this.physics.add.collider(this.player, npcSprite);
+    }
+
     const { widthInPixels: w, heightInPixels: h } = this.map;
     this.physics.world.setBounds(0, 0, w, h);
     this.cameras.main.setBounds(0, 0, w, h).startFollow(this.player, true).setRoundPixels(true);
+    this.input.keyboard!.addCapture('SPACE,E');
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E']);
+
+    const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
+    const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
+    this.game.events.on(GameEvents.DialogueClosed, onClosed);
+    this.game.events.on(GameEvents.ShootFinished, onShootFinished);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(GameEvents.DialogueClosed, onClosed);
+      this.game.events.off(GameEvents.ShootFinished, onShootFinished);
+    });
+  }
+
+  override update(time: number): void {
+    // Consume presses every frame, even while talking, so they can't pile up.
+    const pressed = this.presses.consumeAny('SPACE', 'E');
+    const target = this.talking ? null : this.interactTarget();
+    for (const npc of this.npcs) npc.showPrompt(npc.npcId === target);
+    if (!pressed || !target || time < this.interactBlockedUntil) return;
+
+    this.talking = true;
+    this.player.setFrozen(true);
+    this.npcs.find((n) => n.npcId === target)?.face(OPPOSITE[this.player.facing]);
+    this.game.events.emit(GameEvents.DialogueOpen, { npcId: target });
   }
 
   entities(): Phaser.Types.Tilemaps.TiledObject[] {
     return this.map.getObjectLayer('entities')?.objects ?? [];
+  }
+
+  private interactTarget(): string | null {
+    const { range } = getSession().db.tuning.interact;
+    const npcs = this.npcs.map((n) => ({ id: n.npcId, x: n.x, y: n.y }));
+    return findInteractTarget({ x: this.player.x, y: this.player.y }, this.player.facing, npcs, range);
+  }
+
+  private onDialogueClosed(pendingShoot: string | null): void {
+    this.talking = false;
+    this.player.setFrozen(false);
+    this.interactBlockedUntil = this.time.now + INTERACT_COOLDOWN_MS;
+    if (pendingShoot === null) return;
+    this.player.setFrozen(true);
+    this.scene.sleep('UI');
+    this.scene.sleep();
+    this.scene.launch('PhotoShoot', { shootId: pendingShoot });
+  }
+
+  private onShootFinished(): void {
+    this.presses.clear();
+    this.scene.wake();
+    this.scene.wake('UI');
+    this.player.setFrozen(false);
+    this.interactBlockedUntil = this.time.now + INTERACT_COOLDOWN_MS;
   }
 }

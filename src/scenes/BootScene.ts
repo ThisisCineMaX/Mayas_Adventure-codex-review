@@ -48,6 +48,7 @@ export class BootScene extends Phaser.Scene {
     for (const sprite of this.db.sprites.values()) registerAnimations(this, sprite);
     initSession(this.db);
     this.scene.start('Town');
+    this.scene.launch('UI');
   }
 
   private showErrors(): void {

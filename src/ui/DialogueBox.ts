@@ -1,0 +1,122 @@
+import Phaser from 'phaser';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GameEvents, type DialogueClosed } from '../game/events';
+import type { DialogueRunner, DialogueView } from '../systems/dialogue';
+import { latchKeys, type PressLatch } from './pressLatch';
+
+const PANEL = { x: 20, w: GAME_WIDTH - 40, h: 88 };
+const PANEL_Y = GAME_HEIGHT - PANEL.h - 8;
+const TEXT_STYLE = { fontFamily: 'monospace', fontSize: '12px', color: '#F4ECD8', wordWrap: { width: PANEL.w - 24 } };
+
+/** Bottom-of-screen dialogue: typewriter text, speaker name, choices picked with up/down + Space/E. */
+export class DialogueBox {
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly name: Phaser.GameObjects.Text;
+  private readonly body: Phaser.GameObjects.Text;
+  private readonly choiceTexts: Phaser.GameObjects.Text[] = [];
+  private readonly presses: PressLatch;
+  private runner: DialogueRunner | null = null;
+  private view: DialogueView | null = null;
+  private shownChars = 0;
+  private selected = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly charsPerSecond: number,
+  ) {
+    const panel = scene.add
+      .rectangle(PANEL.x, PANEL_Y, PANEL.w, PANEL.h, 0x1a1a1f, 0.94)
+      .setOrigin(0)
+      .setStrokeStyle(2, 0xf4ecd8);
+    const tab = scene.add.rectangle(PANEL.x + 8, PANEL_Y - 14, 150, 16, 0xd9666e).setOrigin(0);
+    this.name = scene.add.text(PANEL.x + 14, PANEL_Y - 13, '', { ...TEXT_STYLE, fontStyle: 'bold', color: '#FFFFFF' });
+    this.body = scene.add.text(PANEL.x + 12, PANEL_Y + 10, '', TEXT_STYLE);
+    this.root = scene.add.container(0, 0, [panel, tab, this.name, this.body]).setVisible(false);
+    const keyboard = scene.input.keyboard!;
+    keyboard.addCapture('SPACE,E,UP,DOWN,W,S');
+    this.presses = latchKeys(keyboard, ['SPACE', 'E', 'UP', 'DOWN', 'W', 'S']);
+  }
+
+  get isOpen(): boolean {
+    return this.runner !== null;
+  }
+
+  open(runner: DialogueRunner): void {
+    this.runner = runner;
+    this.presses.clear(); // the key that opened the box must not also advance it
+    this.root.setVisible(true);
+    this.show(runner.start());
+  }
+
+  update(deltaMs: number): void {
+    if (!this.runner || !this.view) return;
+    const full = this.view.text.length;
+    if (this.shownChars < full) {
+      this.shownChars = Math.min(full, this.shownChars + (deltaMs / 1000) * this.charsPerSecond);
+      this.body.setText(this.view.text.slice(0, Math.floor(this.shownChars)));
+      if (this.shownChars >= full) this.renderChoices();
+    }
+
+    const confirm = this.presses.consumeAny('SPACE', 'E');
+    const typing = this.shownChars < full;
+    if (!typing && this.view.choices.length > 0) {
+      const n = this.view.choices.length;
+      if (this.presses.consumeAny('UP', 'W')) this.select((this.selected + n - 1) % n);
+      if (this.presses.consumeAny('DOWN', 'S')) this.select((this.selected + 1) % n);
+    }
+    if (!confirm) return;
+    if (typing) {
+      this.shownChars = full;
+      this.body.setText(this.view.text);
+      this.renderChoices();
+      return;
+    }
+    const choice = this.view.choices[this.selected];
+    const next = this.runner.advance(choice?.index);
+    if (next) this.show(next);
+    else this.close();
+  }
+
+  private show(view: DialogueView): void {
+    this.view = view;
+    this.shownChars = 0;
+    this.selected = 0;
+    this.name.setText(view.speaker);
+    this.body.setText('');
+    this.clearChoices();
+  }
+
+  private renderChoices(): void {
+    this.clearChoices();
+    const top = this.body.y + this.body.height + 6;
+    this.view?.choices.forEach((c, i) => {
+      const t = this.scene.add.text(PANEL.x + 24, top + i * 15, c.text, TEXT_STYLE);
+      this.choiceTexts.push(t);
+      this.root.add(t);
+    });
+    this.select(0);
+  }
+
+  private select(i: number): void {
+    this.selected = i;
+    this.choiceTexts.forEach((t, j) => {
+      const text = this.view?.choices[j]?.text ?? '';
+      t.setText(j === i ? `> ${text}` : `  ${text}`).setColor(j === i ? '#FFE066' : '#A9A9B3');
+    });
+  }
+
+  private clearChoices(): void {
+    for (const t of this.choiceTexts) t.destroy();
+    this.choiceTexts.length = 0;
+  }
+
+  private close(): void {
+    const payload: DialogueClosed = { pendingShoot: this.runner?.pendingShoot ?? null };
+    this.runner = null;
+    this.view = null;
+    this.clearChoices();
+    this.root.setVisible(false);
+    this.scene.game.events.emit(GameEvents.DialogueClosed, payload);
+  }
+
+}

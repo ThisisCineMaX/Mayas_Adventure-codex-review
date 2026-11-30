@@ -1,0 +1,13 @@
+{
+  "id": "maya_standing",
+  "texture": "maya_standing",
+  "frameWidth": 48,
+  "frameHeight": 64,
+  "body": { "w": 20, "h": 10, "offsetX": 14, "offsetY": 52 },
+  "animations": {
+    "idle-down": { "frames": [0], "fps": 1 },
+    "idle-up": { "frames": [1], "fps": 1 },
+    "idle-left": { "frames": [2], "fps": 1 },
+    "idle-right": { "frames": [3], "fps": 1 }
+  }
+}

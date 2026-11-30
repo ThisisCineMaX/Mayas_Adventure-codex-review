@@ -1,32 +1,267 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import type { Shoot } from '../content/schema';
 import { GameEvents, type ShootFinished } from '../game/events';
+import { getSession } from '../game/session';
+import { recordShootResult } from '../systems/effects';
+import type { MoveInput } from '../systems/movement';
+import { createRng } from '../systems/rng';
+import type { Point, Rect } from '../systems/shoot/geometry';
+import { pathPosition } from '../systems/shoot/path';
+import { PoseTimeline } from '../systems/shoot/poses';
+import { scoreShot, type ShotResult } from '../systems/shoot/scoring';
+import { ShootSession } from '../systems/shoot/session';
+import { latchKeys, type PressLatch } from '../ui/pressLatch';
+import { ShootResults } from '../ui/ShootResults';
+import { StarRating } from '../ui/StarRating';
+import { Viewfinder } from '../ui/Viewfinder';
 
-/** Stub until Task 8: shows the shoot id, Esc returns to town. */
+type Phase = 'live' | 'review' | 'results';
+type HeldKeys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
+
+const BOUNDS: Rect = { x: 0, y: 0, w: GAME_WIDTH, h: GAME_HEIGHT };
+const FEET_ROW = 62 / 64; // placeholder frames put the shoes' soles 2 px above the frame bottom
+
+/** The photo shoot: frame the subject with the viewfinder and snap at the right moment. 3 shots, best one counts. */
 export class PhotoShootScene extends Phaser.Scene {
-  private shootId = '';
+  private shoot!: Shoot;
+  private phase: Phase = 'live';
+  private session!: ShootSession;
+  private timeline!: PoseTimeline;
+  private walked = 0;
+  private lastPoseState = '';
+  private reviewUntil = 0;
+
+  private subject!: Phaser.GameObjects.Sprite;
+  private baguette!: Phaser.GameObjects.Rectangle;
+  private cue!: Phaser.GameObjects.Text;
+  private viewfinder!: Viewfinder;
+  private shotsHud!: Phaser.GameObjects.Text;
+  private flash!: Phaser.GameObjects.Rectangle;
+  private reviewStars!: StarRating;
+  private reviewObjects: Phaser.GameObjects.GameObject[] = [];
+  private debugText: Phaser.GameObjects.Text | null = null;
+  private held!: HeldKeys;
+  private presses!: PressLatch;
 
   constructor() {
     super('PhotoShoot');
   }
 
   init(data: { shootId: string }): void {
-    this.shootId = data.shootId;
+    const shoot = getSession().db.shoots.get(data.shootId);
+    if (!shoot) throw new Error(`unknown shoot "${data.shootId}"`);
+    this.shoot = shoot;
+    this.phase = 'live';
+    this.walked = 0;
+    this.lastPoseState = '';
+    this.reviewObjects = [];
+    this.debugText = null;
   }
 
   create(): void {
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, `PHOTO SHOOT: ${this.shootId}\n(Esc to leave)`, {
+    const { db } = getSession();
+    const { subject } = this.shoot;
+    const npc = db.npcs.get(this.shoot.npc);
+    const sprite = db.sprites.get(subject.sprite);
+    if (!sprite) throw new Error(`unknown sprite "${subject.sprite}"`);
+
+    this.add.image(0, 0, this.shoot.background).setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+    this.subject = this.add.sprite(0, 0, sprite.texture, 0).setOrigin(0.5, FEET_ROW).setScale(subject.scale).setDepth(100);
+    if (npc?.tint) this.subject.setTint(parseInt(npc.tint.slice(1), 16));
+    this.subject.play(`${sprite.id}:idle-down`);
+    // Placeholder prop until shoot art exists: the load-bearing baguette.
+    this.baguette = this.add
+      .rectangle(0, 0, subject.box.w + 18, 14, 0xd9a25b)
+      .setStrokeStyle(2, 0x8b5e3c)
+      .setDepth(101)
+      .setAngle(-8);
+    this.cue = this.add
+      .text(0, 0, '', {
         fontFamily: 'monospace',
-        fontSize: '14px',
-        color: '#F4ECD8',
-        align: 'center',
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: '#FFE066',
+        stroke: '#1A1A1F',
+        strokeThickness: 4,
       })
-      .setOrigin(0.5);
-    this.input.keyboard!.once('keydown-ESC', () => {
-      const payload: ShootFinished = { shootId: this.shootId };
-      this.scene.stop();
-      this.game.events.emit(GameEvents.ShootFinished, payload);
-    });
+      .setOrigin(0.5, 1)
+      .setDepth(102);
+
+    this.viewfinder = new Viewfinder(this, this.shoot.viewfinder, BOUNDS);
+    this.shotsHud = this.add
+      .text(10, 8, '', { fontFamily: 'monospace', fontSize: '16px', color: '#F4ECD8', stroke: '#1A1A1F', strokeThickness: 3 })
+      .setDepth(600);
+    this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 6, 'Arrows/WASD aim · Q/E zoom · Space shoot · Esc leave', {
+        fontFamily: 'monospace',
+        fontSize: '10px',
+        color: '#F4ECD8',
+        stroke: '#1A1A1F',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5, 1)
+      .setDepth(600);
+    this.flash = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xffffff).setOrigin(0).setDepth(2000).setAlpha(0);
+    this.reviewStars = new StarRating(this, 28, 800);
+
+    this.session = new ShootSession(this.shoot);
+    this.timeline = new PoseTimeline(this.shoot.poses, createRng(Date.now()));
+    const keyboard = this.input.keyboard!;
+    this.held = keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as HeldKeys;
+    keyboard.addCapture('SPACE,Q,E,ESC,F2');
+    this.presses = latchKeys(keyboard, ['SPACE', 'Q', 'E', 'ESC', 'F2']);
+    this.updateHud();
+    this.placeSubject();
+  }
+
+  override update(time: number, delta: number): void {
+    if (import.meta.env.DEV && this.presses.consume('F2')) this.toggleDebug();
+
+    if (this.phase === 'results') {
+      if (this.presses.consume('SPACE')) this.finish(true);
+      return;
+    }
+    if (this.phase === 'review') {
+      this.presses.clear();
+      if (time >= this.reviewUntil) this.endReview();
+      return;
+    }
+
+    this.viewfinder.update(this.moveInput(), this.presses.consume('E'), this.presses.consume('Q'), delta);
+    this.timeline.update(delta);
+    const pose = this.timeline.current;
+    if (pose.moves) this.walked += (this.shoot.subject.speed * delta) / 1000;
+    this.placeSubject();
+    this.updateDebug();
+
+    if (this.presses.consume('SPACE')) this.takeShot();
+    else if (this.presses.consume('ESC')) {
+      if (this.session.shots.length > 0) this.showResults();
+      else this.finish(false);
+    }
+  }
+
+  private moveInput(): MoveInput {
+    const k = this.held;
+    return {
+      up: k.W.isDown || k.UP.isDown,
+      down: k.S.isDown || k.DOWN.isDown,
+      left: k.A.isDown || k.LEFT.isDown,
+      right: k.D.isDown || k.RIGHT.isDown,
+    };
+  }
+
+  /** The subject's hit box and face point in screen space, from its feet position. */
+  private subjectGeometry(): { box: Rect; focus: Point } {
+    const { box, focus } = this.shoot.subject;
+    const b = { x: this.subject.x - box.w / 2, y: this.subject.y - box.h, w: box.w, h: box.h };
+    return { box: b, focus: { x: b.x + focus.x, y: b.y + focus.y } };
+  }
+
+  private placeSubject(): void {
+    const feet = pathPosition(this.shoot.subject.path, this.walked);
+    this.subject.setPosition(Math.round(feet.x), Math.round(feet.y));
+    const { box } = this.subjectGeometry();
+    const pose = this.timeline.current;
+    const fidget = pose.state === 'fidget' ? 2 : 0;
+    this.baguette.setPosition(box.x + box.w / 2 + fidget, box.y + box.h * 0.56 - fidget);
+    this.cue.setPosition(box.x + box.w / 2, Math.max(26, box.y - 6)); // never above the screen edge
+    if (pose.state !== this.lastPoseState) {
+      this.lastPoseState = pose.state;
+      this.cue.setText(pose.cue).setScale(1.35);
+      this.tweens.add({ targets: this.cue, scale: 1, duration: 120, ease: 'Back.Out' });
+    }
+  }
+
+  private takeShot(): void {
+    const { box, focus } = this.subjectGeometry();
+    const result = scoreShot(this.viewfinder.frame, box, focus, this.timeline.current, this.shoot.scoring);
+    this.session.takeShot(result);
+    this.updateHud();
+    const { flashMs, reviewHoldMs } = getSession().db.tuning.shoot;
+    this.flash.setAlpha(1);
+    this.tweens.add({ targets: this.flash, alpha: 0, duration: flashMs });
+    this.cameras.main.shake(120, 2 / GAME_WIDTH);
+    this.showReview(result);
+    this.phase = 'review';
+    this.reviewUntil = this.time.now + reviewHoldMs;
+  }
+
+  private showReview(result: ShotResult): void {
+    const frame = this.viewfinder.frame;
+    const cx = frame.x + frame.w / 2;
+    const top = Math.max(30, frame.y + 24);
+    this.reviewStars.show(result.stars, cx, top);
+    const bar = (y: number, label: string, value: number) => {
+      const x = cx - 60;
+      this.reviewObjects.push(
+        this.add.text(x - 6, y, label, { fontFamily: 'monospace', fontSize: '9px', color: '#F4ECD8', stroke: '#1A1A1F', strokeThickness: 3 }).setOrigin(1, 0.5).setDepth(800),
+        this.add.rectangle(x, y, 120, 6, 0x1a1a1f, 0.9).setOrigin(0, 0.5).setDepth(800),
+        this.add.rectangle(x, y, 120 * value, 6, 0xffe066).setOrigin(0, 0.5).setDepth(801),
+      );
+    };
+    bar(top + 26, 'FRAMING', result.framing);
+    bar(top + 38, 'TIMING', result.timing);
+  }
+
+  private endReview(): void {
+    this.reviewStars.clear();
+    for (const o of this.reviewObjects) o.destroy();
+    this.reviewObjects = [];
+    if (this.session.done) this.showResults();
+    else this.phase = 'live';
+  }
+
+  private showResults(): void {
+    const best = this.session.best;
+    if (!best) return this.finish(false);
+    this.phase = 'results';
+    this.presses.clear();
+    this.viewfinder.setVisible(false);
+    new ShootResults(this).show(best, this.shoot.reviews[String(best.stars) as '0' | '1' | '2' | '3'], 'Mr. Glorp');
+  }
+
+  /** Records the best shot (when asked and one exists), then returns to town. */
+  private finish(record: boolean): void {
+    const { db, state } = getSession();
+    const best = this.session.best;
+    if (record && best) recordShootResult(state, this.shoot.id, best.stars, best.total, db);
+    const payload: ShootFinished = { shootId: this.shoot.id };
+    this.scene.stop();
+    this.game.events.emit(GameEvents.ShootFinished, payload);
+  }
+
+  private updateHud(): void {
+    const used = this.session.shots.length;
+    this.shotsHud.setText(Array.from({ length: this.shoot.shots }, (_, i) => (i < this.shoot.shots - used ? '◉' : '○')).join(' '));
+  }
+
+  private toggleDebug(): void {
+    if (this.debugText) {
+      this.debugText.destroy();
+      this.debugText = null;
+      return;
+    }
+    this.debugText = this.add
+      .text(GAME_WIDTH - 8, 8, '', { fontFamily: 'monospace', fontSize: '10px', color: '#7FFFD4', backgroundColor: '#000000AA', align: 'right' })
+      .setOrigin(1, 0)
+      .setDepth(3000);
+  }
+
+  private updateDebug(): void {
+    if (!this.debugText) return;
+    const { box, focus } = this.subjectGeometry();
+    const pose = this.timeline.current;
+    const r = scoreShot(this.viewfinder.frame, box, focus, pose, this.shoot.scoring);
+    const best = getSession().state.shoots[this.shoot.id];
+    this.debugText.setText(
+      [
+        `pose ${pose.state} ${(pose.progress * 100).toFixed(0)}%`,
+        `framing ${r.framing.toFixed(2)}  timing ${r.timing.toFixed(2)}`,
+        `total ${r.total.toFixed(2)}  → ${r.stars}★`,
+        `stored best ${best ? `${best.bestStars}★ ${best.bestScore.toFixed(2)}` : 'none'}`,
+      ].join('\n'),
+    );
   }
 }

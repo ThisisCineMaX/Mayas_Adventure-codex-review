@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { getSession } from './game/session';
 import { BootScene } from './scenes/BootScene';
 import { PhotoShootScene } from './scenes/PhotoShootScene';
 import { TownScene } from './scenes/TownScene';
@@ -19,4 +20,4 @@ const game = new Phaser.Game({
 });
 
 // Dev only: lets browser automation and the console inspect the running game.
-if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
+if (import.meta.env.DEV) Object.assign(window, { __game: game, __session: getSession });

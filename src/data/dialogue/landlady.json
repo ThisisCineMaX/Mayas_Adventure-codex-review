@@ -1,0 +1,7 @@
+{
+  "id": "landlady",
+  "entries": [{ "node": "hello" }],
+  "nodes": {
+    "hello": { "speaker": "landlady", "text": "Placeholder: the landlady wants the rent. Always." }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "kiosk",
+  "entries": [{ "node": "hello" }],
+  "nodes": {
+    "hello": { "speaker": "kiosk", "text": "Placeholder: the kiosk lady sells gossip and gum." }
+  }
+}

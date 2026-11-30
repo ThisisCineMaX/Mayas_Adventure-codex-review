@@ -1,0 +1,7 @@
+{
+  "id": "rival_chef",
+  "entries": [{ "node": "hello" }],
+  "nodes": {
+    "hello": { "speaker": "rival_chef", "text": "Placeholder: the rival chef sneers at your camera." }
+  }
+}

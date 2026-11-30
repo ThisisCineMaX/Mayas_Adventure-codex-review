@@ -18,6 +18,9 @@
     "harbor_placeholder": "assets/tilesets/harbor_placeholder.png"
   },
   "tilemaps": {
-    "old_harbor": "assets/maps/old_harbor.json"
+    "old_harbor": "assets/maps/old_harbor.json",
+    "maya_flat": "assets/maps/maya_flat.json",
+    "bistro": "assets/maps/bistro.json",
+    "peachy_post": "assets/maps/peachy_post.json"
   }
 }

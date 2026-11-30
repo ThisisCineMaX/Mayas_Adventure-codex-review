@@ -136,7 +136,7 @@ function characterSheet(p: Palette, path: string): void {
 }
 
 function tileset(path: string): void {
-  const c = new Canvas(128, 16);
+  const c = new Canvas(24 * 16, 16);
   const tile = (i: number, draw: (x: number, y: number) => string) => {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) c.setPixel(i * 16 + x, y, draw(x, y));
   };
@@ -148,6 +148,24 @@ function tileset(path: string): void {
   tile(5, (x, y) => (y % 4 === 3 ? '#7A3329' : (x + (Math.floor(y / 4) % 2) * 2) % 4 === 0 ? '#8E3E32' : '#A0473A')); // roof
   tile(6, (x, y) => (x < 1 || y < 1 || x > 14 || y > 14 || x === y || x === 15 - y ? '#6B4A2B' : '#A87B4F')); // crate
   tile(7, (x, y) => (y < 7 ? (Math.floor(x / 4) % 2 === 0 ? '#D9666E' : '#F4ECD8') : y === 7 ? '#6B4A2B' : '#C9B79C')); // stall
+  const brick = (a: string, b: string, line: string) => (x: number, y: number) =>
+    y % 4 === 3 || (x + (Math.floor(y / 4) % 2) * 4) % 8 === 0 ? line : (x * 3 + y) % 13 === 0 ? b : a;
+  tile(8, (x, y) => ((x * 5 + y * 7) % 9 === 0 ? '#F2E2A8' : (x + y * 3) % 11 === 0 ? '#D9BE6E' : '#E8D08A')); // sand
+  tile(9, (x, y) => (x % 8 === 0 || y % 8 === 0 ? '#9E96B8' : (x + y) % 6 === 0 ? '#E4DEF2' : '#D2CCE6')); // square paving
+  tile(10, brick('#F29AB8', '#FFB5CC', '#C76A8A')); // pink wall
+  tile(11, brick('#F7DC6F', '#FFEB99', '#C9A93A')); // yellow wall
+  tile(12, brick('#8FE0B8', '#B5F2D3', '#52AB82')); // mint wall
+  tile(13, brick('#7FC4F0', '#A8DAFA', '#4A90C2')); // sky wall
+  tile(14, (x, y) => (y % 4 === 3 ? '#8E2A12' : (x + (Math.floor(y / 4) % 2) * 3) % 6 === 0 ? '#E8714A' : '#D2552E')); // terracotta roof
+  tile(15, (x, y) => (x < 2 || x > 13 || y < 2 ? '#3E1F0C' : x === 11 && y === 9 ? '#FFE066' : x === 7 || x === 8 ? '#6E3513' : '#9C5522')); // door
+  tile(16, (x, y) => (x % 8 === 0 ? '#9C6A38' : y % 4 === 3 ? '#B07B42' : '#C98F52')); // wood floor
+  tile(17, (_x, y) => (y > 12 ? '#8C6B4A' : y % 8 === 0 ? '#D1BC98' : '#E6D3B3')); // interior wall
+  tile(18, (_x, y) => (y < 5 ? '#E0A560' : y === 5 ? '#3E2410' : '#6B3F1F')); // counter
+  tile(19, (x, y) => (y < 6 ? '#FFFFFF' : x < 1 || x > 14 || y > 14 ? '#5C1C28' : y < 8 ? '#E8DCE0' : '#C23B52')); // bed
+  tile(20, (x, y) => (x < 2 || x > 13 || y < 2 || y > 13 ? '#F7DC6F' : (x + y) % 4 < 2 ? '#9B3B7B' : '#C25A9B')); // rug
+  tile(21, (x, y) => (x < 1 || y < 1 || x > 14 || y > 14 ? '#5C3A22' : (x > 2 && x < 7 && y > 2 && y < 8) || (x > 8 && x < 13 && y > 5 && y < 12) ? '#FFFFFF' : '#C49A6C')); // corkboard
+  tile(22, (x, y) => (x > 6 && x < 9 && y > 5 ? '#2A2A2E' : x > 3 && x < 12 && y > 0 && y < 6 ? '#FFF2A8' : (x + y) % 5 === 0 ? '#9C958A' : '#8A8378')); // lamp post
+  tile(23, (x, y) => (x % 5 === 2 && y % 5 === 2 ? '#FF4F8B' : x % 5 === 0 && y % 5 === 4 ? '#FFE066' : (x + y) % 7 === 0 ? '#4E9A3A' : '#5A3A22')); // flowerbed
   c.save(path);
 }
 

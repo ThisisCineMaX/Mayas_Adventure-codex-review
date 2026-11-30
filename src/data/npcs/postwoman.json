@@ -1,0 +1,8 @@
+{
+  "id": "postwoman",
+  "name": "Postwoman",
+  "role": "townsfolk",
+  "sprite": "npc_placeholder",
+  "tint": "#4A90C2",
+  "dialogue": "postwoman"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "kiosk",
+  "name": "Kiosk Lady",
+  "role": "townsfolk",
+  "sprite": "npc_placeholder",
+  "tint": "#B07BD9",
+  "dialogue": "kiosk"
+}

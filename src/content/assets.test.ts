@@ -11,7 +11,7 @@ const publicDir = fileURLToPath(new URL('../../public/', import.meta.url));
 const db = loadContent();
 
 type TiledProperty = { name: string; type: string; value: unknown };
-type TiledObject = { name: string; type: string; x: number; y: number; properties?: TiledProperty[] };
+type TiledObject = { name: string; type: string; x: number; y: number; width?: number; height?: number; properties?: TiledProperty[] };
 type TiledLayer = { name: string; type: string; data?: number[]; objects?: TiledObject[] };
 type TiledTileset = { name: string; firstgid: number; tiles?: { id: number; properties?: TiledProperty[] }[] };
 type TiledMap = { width: number; height: number; tilewidth: number; layers: TiledLayer[]; tilesets: TiledTileset[] };
@@ -53,10 +53,30 @@ describe('asset files', () => {
   });
 });
 
+const allMaps = () => Object.fromEntries(Object.keys(db.assets.tilemaps).map((key) => [key, readMap(key)]));
+
 describe('world', () => {
-  it('passes the same world checks Boot runs', () => {
-    const maps = Object.fromEntries(Object.keys(db.assets.tilemaps).map((key) => [key, readMap(key)]));
+  it('has the Old Harbor and its three interiors, each place on its own map', () => {
+    expect([...db.places.keys()].sort()).toEqual(['bistro', 'maya_flat', 'old_harbor', 'peachy_post']);
+    for (const place of db.places.values()) expect(Object.keys(db.assets.tilemaps), place.id).toContain(place.map);
+  });
+
+  it('every place map passes the map and world checks', () => {
+    const maps = allMaps();
+    for (const place of db.places.values()) expect(findMapErrors(place.map, maps[place.map], db), place.id).toEqual([]);
     expect(findWorldErrors(maps, db)).toEqual([]);
+  });
+
+  it('places the expected NPCs', () => {
+    const npcIds = (key: string) =>
+      (readMap(key).layers.find((l) => l.name === 'entities')?.objects ?? [])
+        .filter((o) => o.type === 'npc')
+        .map((o) => prop(o.properties, 'npcId'))
+        .sort();
+    expect(npcIds('old_harbor')).toEqual(['kiosk', 'landlady', 'postwoman', 'rival_chef']);
+    expect(npcIds('bistro')).toEqual(['samantha']);
+    expect(npcIds('peachy_post')).toEqual(['glorp']);
+    expect(npcIds('maya_flat')).toEqual([]);
   });
 });
 
@@ -80,11 +100,10 @@ describe.each(Object.keys(db.assets.tilemaps))('map %s', (key) => {
     for (const ts of map.tilesets) expect(Object.keys(db.assets.tilesets)).toContain(ts.name);
   });
 
-  it('has exactly one player spawn and only known NPCs', () => {
-    expect(entities.filter((o) => o.type === 'spawn' && o.name === 'player')).toHaveLength(1);
-    const npcs = entities.filter((o) => o.type === 'npc');
-    expect(npcs.length).toBeGreaterThan(0);
-    for (const o of npcs) expect([...db.npcs.keys()]).toContain(prop(o.properties, 'npcId'));
+  it('has a spawn and only known NPCs, and the start map has the player spawn', () => {
+    expect(entities.filter((o) => o.type === 'spawn').length).toBeGreaterThan(0);
+    if (key === 'old_harbor') expect(entities.filter((o) => o.type === 'spawn' && o.name === 'player')).toHaveLength(1);
+    for (const o of entities.filter((e) => e.type === 'npc')) expect([...db.npcs.keys()]).toContain(prop(o.properties, 'npcId'));
   });
 
   it('no entity stands on a colliding tile', () => {
@@ -94,12 +113,43 @@ describe.each(Object.keys(db.assets.tilemaps))('map %s', (key) => {
       for (const t of ts.tiles ?? []) if (prop(t.properties, 'collides') === true) colliding.add(ts.firstgid + t.id);
     }
     expect(colliding.size).toBeGreaterThan(0);
-    for (const o of entities) {
+    for (const o of entities.filter((e) => e.type !== 'exit')) {
       const col = Math.floor(o.x / map.tilewidth);
       const row = Math.floor(o.y / map.tilewidth);
       expect(col).toBeLessThan(map.width);
       expect(row).toBeLessThan(map.height);
       expect(colliding.has(ground[row * map.width + col] ?? 0), `${o.type} ${o.name} at ${col},${row}`).toBe(false);
+    }
+  });
+
+  it('every exit, NPC, action and spawn can be walked to from every spawn', () => {
+    const ground = layer('ground')?.data ?? [];
+    const blocked = new Set<number>();
+    for (const ts of map.tilesets) {
+      for (const t of ts.tiles ?? []) if (prop(t.properties, 'collides') === true) blocked.add(ts.firstgid + t.id);
+    }
+    const tile = (x: number, y: number) => ({ col: Math.floor(x / map.tilewidth), row: Math.floor(y / map.tilewidth) });
+    const free = (col: number, row: number) =>
+      col >= 0 && row >= 0 && col < map.width && row < map.height && !blocked.has(ground[row * map.width + col] ?? 0);
+    const spawns = entities.filter((o) => o.type === 'spawn');
+    for (const from of spawns) {
+      const start = tile(from.x, from.y);
+      const seen = new Set<number>([start.row * map.width + start.col]);
+      const queue = [start];
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const col = next.col + dc;
+          const row = next.row + dr;
+          if (free(col, row) && !seen.has(row * map.width + col)) {
+            seen.add(row * map.width + col);
+            queue.push({ col, row });
+          }
+        }
+      }
+      for (const o of entities) {
+        const at = o.type === 'exit' ? tile(o.x + (o.width ?? 0) / 2, o.y + (o.height ?? 0) / 2) : tile(o.x, o.y);
+        expect(seen.has(at.row * map.width + at.col), `${o.type} ${o.name} unreachable from spawn ${from.name}`).toBe(true);
+      }
     }
   });
 });

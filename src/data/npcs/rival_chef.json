@@ -1,0 +1,8 @@
+{
+  "id": "rival_chef",
+  "name": "Rival Chef",
+  "role": "townsfolk",
+  "sprite": "npc_placeholder",
+  "tint": "#E8A33D",
+  "dialogue": "rival_chef"
+}

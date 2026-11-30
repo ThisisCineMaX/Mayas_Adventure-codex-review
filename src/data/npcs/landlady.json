@@ -1,0 +1,8 @@
+{
+  "id": "landlady",
+  "name": "Landlady",
+  "role": "townsfolk",
+  "sprite": "npc_placeholder",
+  "tint": "#D95B5B",
+  "dialogue": "landlady"
+}

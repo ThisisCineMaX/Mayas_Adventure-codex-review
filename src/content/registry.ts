@@ -3,6 +3,7 @@ import {
   AssetsSchema,
   CutsceneSchema,
   DialogueSchema,
+  ItemSchema,
   NpcSchema,
   QuestSchema,
   SfxSchema,
@@ -15,6 +16,7 @@ import {
   type Assets,
   type Cutscene,
   type Dialogue,
+  type Item,
   type Npc,
   type Quest,
   type Sfx,
@@ -34,6 +36,7 @@ export type RawContent = {
   shoots: Record<string, unknown>;
   cutscenes: Record<string, unknown>;
   sprites: Record<string, unknown>;
+  items: Record<string, unknown>;
   assets: unknown;
   tuning: unknown;
   ui: unknown;
@@ -49,6 +52,7 @@ export type ContentDb = {
   shoots: Map<string, Shoot>;
   cutscenes: Map<string, Cutscene>;
   sprites: Map<string, Sprite>;
+  items: Map<string, Item>;
   assets: Assets;
   tuning: Tuning;
   ui: Ui;
@@ -131,6 +135,7 @@ export function buildContent(raw: RawContent): ContentDb {
   const shoots = parseFolder(ShootSchema, raw.shoots, errors);
   const cutscenes = parseFolder(CutsceneSchema, raw.cutscenes, errors);
   const sprites = parseFolder(SpriteSchema, raw.sprites, errors);
+  const items = parseFolder(ItemSchema, raw.items, errors);
   const assets = parseOne(AssetsSchema, 'assets.json', raw.assets, errors);
   const tuning = parseOne(TuningSchema, 'tuning.json', raw.tuning, errors);
   const ui = parseOne(UiSchema, 'ui.json', raw.ui, errors);
@@ -138,7 +143,7 @@ export function buildContent(raw: RawContent): ContentDb {
   const sfx = parseOne(SfxSchema, 'sfx.json', raw.sfx, errors);
   const world = parseOne(WorldSchema, 'world.json', raw.world, errors);
   if (errors.length > 0 || !assets || !tuning || !ui || !speakers || !sfx || !world) throw new ContentError(errors);
-  return { npcs, dialogues, quests, shoots, cutscenes, sprites, assets, tuning, ui, speakers, sfx, world };
+  return { npcs, dialogues, quests, shoots, cutscenes, sprites, items, assets, tuning, ui, speakers, sfx, world };
 }
 
 /** Re-keys Vite glob results from "../data/npcs/x.json" to "npcs/x.json". */
@@ -157,6 +162,7 @@ export function loadContent(): ContentDb {
     shoots: rekey(import.meta.glob('../data/shoots/*.json', { eager: true, import: 'default' })),
     cutscenes: rekey(import.meta.glob('../data/cutscenes/*.json', { eager: true, import: 'default' })),
     sprites: rekey(import.meta.glob('../data/sprites/*.json', { eager: true, import: 'default' })),
+    items: rekey(import.meta.glob('../data/items/*.json', { eager: true, import: 'default' })),
     assets: Object.values(import.meta.glob('../data/assets.json', { eager: true, import: 'default' }))[0],
     tuning: Object.values(import.meta.glob('../data/tuning.json', { eager: true, import: 'default' }))[0],
     ui: Object.values(import.meta.glob('../data/ui.json', { eager: true, import: 'default' }))[0],

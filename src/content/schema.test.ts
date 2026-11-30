@@ -151,6 +151,15 @@ describe('hook data schemas', () => {
   });
 });
 
+describe('items', () => {
+  it('accepts the fixture items and rejects a negative price', () => {
+    expect(buildContent(validRaw()).items.get('coffee')?.price).toBe(5);
+    const raw = validRaw();
+    (raw.items as Loose)['items/coffee.json'].price = -1;
+    expect(errorsOf(raw).join(' ')).toContain('items/coffee.json');
+  });
+});
+
 describe('sfx.json', () => {
   it('loads into the db', () => {
     expect(buildContent(validRaw()).sfx['shutter']?.wave).toBe('square');

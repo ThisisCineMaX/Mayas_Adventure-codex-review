@@ -1,5 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import type { Condition } from '../content/schema';
+import { itemCount } from './inventory';
 import type { GameState } from './state';
 
 export function checkCondition(state: GameState, cond: Condition, db: ContentDb): boolean {
@@ -23,6 +24,8 @@ export function checkCondition(state: GameState, cond: Condition, db: ContentDb)
       const result = state.shoots[cond.shoot];
       return result !== undefined && result.bestStars >= cond.min;
     }
+    case 'hasItem':
+      return itemCount(state, cond.item) >= (cond.count ?? 1);
   }
 }
 

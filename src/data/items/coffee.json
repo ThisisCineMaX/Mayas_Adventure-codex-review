@@ -1,0 +1,8 @@
+{
+  "id": "coffee",
+  "name": "Coffee",
+  "description": "Black as Maya's bank balance and twice as bitter.",
+  "icon": "icon_placeholder",
+  "tint": "#6F4E37",
+  "price": 5
+}

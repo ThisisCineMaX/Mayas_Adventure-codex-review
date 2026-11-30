@@ -1,4 +1,5 @@
 import type { Effect, World } from '../content/schema';
+import { addItem, removeItem } from './inventory';
 
 export type Stars = 0 | 1 | 2 | 3;
 
@@ -53,6 +54,12 @@ export function applyStateEffect(state: GameState, effect: Effect): void {
       break;
     case 'addMoney':
       state.money = Math.max(0, state.money + effect.amount);
+      break;
+    case 'giveItem':
+      addItem(state, effect.item, effect.count ?? 1);
+      break;
+    case 'takeItem':
+      removeItem(state, effect.item, effect.count ?? 1);
       break;
     case 'startShoot':
       break;

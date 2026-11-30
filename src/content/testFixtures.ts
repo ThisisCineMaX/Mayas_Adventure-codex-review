@@ -96,8 +96,13 @@ export function validRaw(): RawContent {
         animations: { 'idle-down': { frames: [0], fps: 1 }, 'walk-down': { frames: [1, 2], fps: 8 } },
       },
     },
+    items: {
+      'items/coffee.json': { id: 'coffee', name: 'Coffee', description: 'Hot.', icon: 'icon_placeholder', tint: '#6F4E37', price: 5 },
+      'items/truffle.json': { id: 'truffle', name: 'Truffle', description: 'Fancy.', icon: 'icon_placeholder', key: true },
+    },
     assets: {
       images: {
+        icon_placeholder: 'assets/icon.png',
         bg: 'assets/bg.png',
         bg_pier_placeholder: 'assets/bg_pier.png',
         portrait_maya: 'assets/portrait_maya.png',

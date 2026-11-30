@@ -2,6 +2,7 @@
   "images": {
     "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png",
     "bg_flat_placeholder": "assets/backgrounds/flat_placeholder.png",
+    "icon_placeholder": "assets/icons/icon_placeholder.png",
     "portrait_maya": "assets/portraits/maya_placeholder.png",
     "portrait_glorp": "assets/portraits/glorp_placeholder.png",
     "portrait_samantha": "assets/portraits/samantha_placeholder.png",

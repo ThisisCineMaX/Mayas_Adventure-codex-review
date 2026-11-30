@@ -1,4 +1,5 @@
 import type { ContentDb } from './registry';
+import { findWorldReferenceErrors } from './validateWorld';
 import type { Condition, Effect } from './schema';
 
 /** Content the scenes start by id, so a typo or a deleted file fails at boot instead of mid-game. */
@@ -34,6 +35,9 @@ export function findReferenceErrors(db: ContentDb): string[] {
         case 'shootStars':
           if (!db.shoots.has(c.shoot)) missing(where, 'shoot', c.shoot);
           break;
+        case 'hasItem':
+          if (!db.items.has(c.item)) missing(where, 'item', c.item);
+          break;
       }
     }
   };
@@ -42,6 +46,7 @@ export function findReferenceErrors(db: ContentDb): string[] {
     for (const e of effects ?? []) {
       if (e.type === 'startQuest' && !db.quests.has(e.quest)) missing(where, 'quest', e.quest);
       if (e.type === 'startShoot' && !db.shoots.has(e.shoot)) missing(where, 'shoot', e.shoot);
+      if ((e.type === 'giveItem' || e.type === 'takeItem') && !db.items.has(e.item)) missing(where, 'item', e.item);
     }
   };
 
@@ -144,6 +149,8 @@ export function findReferenceErrors(db: ContentDb): string[] {
       errors.push(`speaker ${id}: portrait "${speaker.portrait}" is not in assets.images`);
     }
   }
+
+  errors.push(...findWorldReferenceErrors(db));
 
   return errors;
 }

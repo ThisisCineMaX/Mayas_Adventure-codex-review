@@ -111,6 +111,24 @@ describe('findReferenceErrors', () => {
   });
 });
 
+describe('item references', () => {
+  it('flags an unknown item in a condition and an effect', () => {
+    expectOne(refErrors((r) => (dlg(r).entries[0].if = [{ type: 'hasItem', item: 'trufle' }])), 'missing item "trufle"');
+    expectOne(
+      refErrors((r) => dlg(r).nodes.yes.effects.push({ type: 'giveItem', item: 'trufle' })),
+      'missing item "trufle"',
+    );
+    expectOne(
+      refErrors((r) => dlg(r).nodes.yes.effects.push({ type: 'takeItem', item: 'trufle' })),
+      'missing item "trufle"',
+    );
+  });
+
+  it('flags an icon that is not in assets.images', () => {
+    expectOne(refErrors((r) => ((r.items as Loose)['items/coffee.json'].icon = 'x')), 'icon "x" is not in assets.images');
+  });
+});
+
 describe('hook data references', () => {
   it('flags a speaker portrait that is not an image', () => {
     expectOne(refErrors((r) => ((r.speakers as Loose)['maya'].portrait = 'nope')), 'speaker maya: portrait "nope"');

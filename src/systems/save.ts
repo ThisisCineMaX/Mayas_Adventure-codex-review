@@ -27,6 +27,11 @@ export function serializeSave(state: GameState): string {
   return JSON.stringify({ version: SAVE_VERSION, state });
 }
 
+/** Counts must be positive whole numbers; anything else is a broken entry and goes. */
+function keepCounts(record: Record<string, number>, known: (id: string) => boolean): Record<string, number> {
+  return keepKnown(record, (id) => known(id) && Number.isInteger(record[id]) && (record[id] ?? 0) > 0);
+}
+
 function keepKnown<T>(record: Record<string, T>, known: (id: string) => boolean): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([id]) => known(id)));
 }
@@ -47,6 +52,7 @@ export function parseSave(text: string | null, db: ContentDb): GameState | null 
     ...s,
     quests: keepKnown(s.quests, (id) => db.quests.has(id)),
     shoots: keepKnown(s.shoots, (id) => db.shoots.has(id)),
+    items: keepCounts(s.items, (id) => db.items.has(id)),
     hearts: keepKnown(s.hearts, (id) => db.npcs.has(id)),
     money: Math.max(0, s.money),
     rentOwed: Math.max(0, s.rentOwed),

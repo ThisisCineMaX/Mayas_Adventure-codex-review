@@ -54,6 +54,17 @@ describe('save', () => {
     expect(got?.hearts).toEqual({ sam: { points: 140, giftDay: 3, chatDay: 4 } });
   });
 
+  it('parseSave drops unknown items', () => {
+    const text = withState((s) => {
+      const items = s['items'] as Record<string, unknown>;
+      items['gone'] = 3;
+      items['truffle'] = 0;
+      items['coffee'] = 2;
+      items['half'] = 1.5;
+    });
+    expect(parseSave(text, db)?.items).toEqual({ coffee: 2 });
+  });
+
   it('clamps impossible numbers', () => {
     const got = parseSave(
       withState((s) => {

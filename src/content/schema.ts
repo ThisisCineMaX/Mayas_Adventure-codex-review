@@ -21,6 +21,7 @@ export const ConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('questAt'), quest: Id, step: Id }),
   z.strictObject({ type: z.literal('questDone'), quest: Id }),
   z.strictObject({ type: z.literal('shootStars'), shoot: Id, min: z.number().int().min(0).max(3) }),
+  z.strictObject({ type: z.literal('hasItem'), item: Id, count: z.number().int().min(1).optional() }),
 ]);
 export type Condition = z.infer<typeof ConditionSchema>;
 
@@ -30,6 +31,8 @@ export const EffectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('startQuest'), quest: Id }),
   z.strictObject({ type: z.literal('startShoot'), shoot: Id }),
   z.strictObject({ type: z.literal('addMoney'), amount: z.number().int() }),
+  z.strictObject({ type: z.literal('giveItem'), item: Id, count: z.number().int().min(1).optional() }),
+  z.strictObject({ type: z.literal('takeItem'), item: Id, count: z.number().int().min(1).optional() }),
 ]);
 export type Effect = z.infer<typeof EffectSchema>;
 

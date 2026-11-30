@@ -248,10 +248,22 @@ function flatBackground(path: string): void {
   c.save(path);
 }
 
+/** 16x16 white rounded square with a dark outline; setTint colours it per item. */
+function itemIcon(path: string): void {
+  const c = new Canvas(16, 16);
+  c.fillRect(2, 1, 12, 14, '#2A2A2E');
+  c.fillRect(1, 2, 14, 12, '#2A2A2E');
+  c.fillRect(3, 2, 10, 12, '#FFFFFF');
+  c.fillRect(2, 3, 12, 10, '#FFFFFF');
+  c.fillRect(3, 11, 10, 2, '#D0D0D0');
+  c.save(path);
+}
+
 portrait(`${OUT}/portraits/maya_placeholder.png`, 'M', '#6E6E7A', '#F4ECD8');
 portrait(`${OUT}/portraits/glorp_placeholder.png`, 'G', '#4C8C5A', '#E8F5C8');
 portrait(`${OUT}/portraits/samantha_placeholder.png`, 'S', '#B7607F', '#FBE6EE');
 for (const n of [1, 2, 3]) reveal(`${OUT}/reveals/samantha_${n}_placeholder.png`, n);
+itemIcon(`${OUT}/icons/icon_placeholder.png`);
 flatBackground(`${OUT}/backgrounds/flat_placeholder.png`);
 characterSheet(MAYA, `${OUT}/sprites/maya_placeholder.png`);
 characterSheet(NPC, `${OUT}/sprites/npc_placeholder.png`);

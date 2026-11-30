@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { mapObjects, type MapExit, type MapObjects } from '../../content/mapObjects';
+import { mapObjects, type MapObjects } from '../../content/mapObjects';
 
 const ABOVE_DEPTH = 10000;
 
@@ -22,24 +22,6 @@ export function buildPlaceMap(scene: Phaser.Scene, mapKey: string): PlaceMap {
   map.createLayer('above', tilesets)?.setDepth(ABOVE_DEPTH);
   const objects = mapObjects(scene.cache.tilemap.get(mapKey)?.data);
   return { map, ground, objects };
-}
-
-/** Where Maya starts: a named spawn, else her saved position, else the start spawn (or any spawn the map has). */
-export function arrivalPoint(
-  objects: MapObjects,
-  spawn: string | undefined,
-  position: { x: number; y: number } | null,
-  startSpawn: string,
-): { x: number; y: number } {
-  if (spawn === undefined && position) return { ...position };
-  const point = objects.spawns.get(spawn ?? startSpawn) ?? objects.spawns.values().next().value;
-  if (!point) throw new Error(`map has no spawn "${spawn ?? startSpawn}"`);
-  return { ...point };
-}
-
-/** The exit whose rectangle holds Maya's feet point, if any. */
-export function exitAt(exits: MapExit[], x: number, y: number): MapExit | undefined {
-  return exits.find((e) => x >= e.x && x < e.x + e.width && y >= e.y && y < e.y + e.height);
 }
 
 /** Camera bounds for a map: a map smaller than the screen sits centred in it. */

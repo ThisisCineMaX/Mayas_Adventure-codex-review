@@ -1,4 +1,4 @@
-import { mapObjects } from './mapObjects';
+import { insideExit, mapObjects } from './mapObjects';
 import type { ContentDb } from './registry';
 
 const ACTIONS = ['sleep', 'board'];
@@ -50,7 +50,7 @@ export function findMapErrors(key: string, data: unknown, db: ContentDb): string
     if (!db.places.has(exit.to)) errors.push(`${where}: exit names unknown place "${exit.to}"`);
     if (exit.spawn === '') errors.push(`${at} has no spawn property`);
     for (const [name, p] of parsed.spawns) {
-      if (p.x >= exit.x && p.x < exit.x + exit.width && p.y >= exit.y && p.y < exit.y + exit.height) {
+      if (insideExit(exit, p.x, p.y)) {
         errors.push(`${where}: spawn "${name}" lies inside the exit to "${exit.to}"`);
       }
     }

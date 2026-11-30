@@ -94,6 +94,15 @@ describe('exits, actions and spawns', () => {
     expect(findMapErrors('m', m, db())).toEqual([]);
   });
 
+  it('accepts a spawn on the right or bottom edge of an exit (the same rule Town walks by)', () => {
+    const right = map();
+    right.layers[2]!.objects!.push(exitObj({ x: -8, y: 0, width: 16, height: 16 }) as never);
+    expect(findMapErrors('m', right, db())).toEqual([]);
+    const bottom = map();
+    bottom.layers[2]!.objects!.push(exitObj({ x: 0, y: -8, width: 16, height: 16 }) as never);
+    expect(findMapErrors('m', bottom, db())).toEqual([]);
+  });
+
   it('rejects an exit to an unknown place', () => {
     const m = map();
     m.layers[2]!.objects!.push(exitObj({ x: 100, y: 100, properties: [{ name: 'to', type: 'string', value: 'mars' }, { name: 'spawn', type: 'string', value: 'player' }] }) as never);

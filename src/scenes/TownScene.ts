@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { MapExit } from '../content/mapObjects';
+import { exitAt, type MapExit } from '../content/mapObjects';
 import type { Direction } from '../content/schema';
 import { NpcSprite } from '../entities/NpcSprite';
 import { Player } from '../entities/Player';
@@ -9,9 +9,10 @@ import { getSession } from '../game/session';
 import { sleep } from '../systems/days';
 import { recordChat } from '../systems/hearts';
 import { findInteractTarget, type InteractTarget } from '../systems/interact';
+import { arrivalPoint, enterPlace } from '../systems/places';
 import { latchKeys, type PressLatch } from '../ui/pressLatch';
 import { ActionSpot } from './town/ActionSpot';
-import { arrivalPoint, buildPlaceMap, exitAt, fadeCamera, fitCamera } from './town/placeMap';
+import { buildPlaceMap, fadeCamera, fitCamera } from './town/placeMap';
 import { sleepToast } from './town/townText';
 
 const OPPOSITE: Record<Direction, Direction> = { down: 'up', up: 'down', left: 'right', right: 'left' };
@@ -58,11 +59,11 @@ export class TownScene extends Phaser.Scene {
     this.map = map;
     this.ground = ground;
     this.exits = objects.exits;
-    const start = arrivalPoint(objects, this.spawn, state.position, db.world.start.spawn);
+    const start = arrivalPoint(objects.spawns, this.spawn, state.position, db.world.start.spawn);
+    if (!start) throw new Error(`map of place "${place.id}" has no spawn`);
     this.player = new Player(this, start.x, start.y, maya, db.tuning.player.walkSpeed);
     this.physics.add.collider(this.player, this.ground);
-    state.place = place.id;
-    state.position = start;
+    enterPlace(state, place.id, start);
     // Arriving through a door is a place change: autosave now, with the spot she arrived at.
     if (this.spawn !== undefined) writeSlot(state);
 
@@ -158,8 +159,7 @@ export class TownScene extends Phaser.Scene {
   private walkOut(exit: MapExit): void {
     const { state } = getSession();
     this.fade(() => {
-      state.place = exit.to;
-      state.position = null;
+      enterPlace(state, exit.to, null);
       this.scene.restart({ place: exit.to, spawn: exit.spawn } satisfies TownData);
     });
   }

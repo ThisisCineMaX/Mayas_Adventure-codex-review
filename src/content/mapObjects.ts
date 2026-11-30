@@ -12,6 +12,16 @@ export type MapObjects = {
   npcs: MapNpc[];
 };
 
+/** Whether a point (Maya's feet, a spawn) is inside an exit. Half-open: the right and bottom edges are outside. */
+export function insideExit(exit: MapExit, x: number, y: number): boolean {
+  return x >= exit.x && x < exit.x + exit.width && y >= exit.y && y < exit.y + exit.height;
+}
+
+/** The exit whose rectangle holds the point, if any. */
+export function exitAt(exits: MapExit[], x: number, y: number): MapExit | undefined {
+  return exits.find((e) => insideExit(e, x, y));
+}
+
 function prop(o: TiledObject, name: string): string {
   const value = o.properties?.find((p) => p.name === name)?.value;
   return typeof value === 'string' ? value : '';

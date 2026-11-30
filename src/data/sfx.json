@@ -1,0 +1,11 @@
+{
+  "shutter": { "wave": "noise", "freq": [1, 1], "durationMs": 90, "volume": 0.35 },
+  "flash": { "wave": "sawtooth", "freq": [1800, 200], "durationMs": 180, "volume": 0.12 },
+  "star": { "wave": "triangle", "freq": [660, 990], "durationMs": 140, "volume": 0.25 },
+  "cash": { "wave": "square", "freq": [1200, 1800], "durationMs": 160, "volume": 0.15 },
+  "select": { "wave": "square", "freq": [520, 520], "durationMs": 50, "volume": 0.12 },
+  "confirm": { "wave": "square", "freq": [440, 880], "durationMs": 110, "volume": 0.15 },
+  "deny": { "wave": "sawtooth", "freq": [220, 110], "durationMs": 200, "volume": 0.18 },
+  "develop": { "wave": "sine", "freq": [300, 900], "durationMs": 900, "volume": 0.18 },
+  "blip": { "wave": "square", "freq": [440, 440], "durationMs": 45, "volume": 0.08 }
+}

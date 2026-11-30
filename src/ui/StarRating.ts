@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import type { Stars } from '../systems/state';
 
+/** Delay between one star popping in and the next (ms); sound effects use the same stagger. */
+export const STAR_STAGGER_MS = 120;
+
 /** Three stars that pop in one by one: filled for earned, hollow for missed. */
 export class StarRating {
   private readonly texts: Phaser.GameObjects.Text[] = [];
@@ -27,7 +30,7 @@ export class StarRating {
         .setOrigin(0.5)
         .setDepth(this.depth)
         .setScale(0);
-      this.scene.tweens.add({ targets: t, scale: 1, duration: 180, delay: i * 120, ease: 'Back.Out' });
+      this.scene.tweens.add({ targets: t, scale: 1, duration: 180, delay: i * STAR_STAGGER_MS, ease: 'Back.Out' });
       this.texts.push(t);
     }
   }

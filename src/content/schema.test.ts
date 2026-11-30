@@ -141,3 +141,25 @@ describe('hook data schemas', () => {
     expect(errorsOf(raw).length).toBeGreaterThan(0);
   });
 });
+
+describe('sfx.json', () => {
+  it('loads into the db', () => {
+    expect(buildContent(validRaw()).sfx['shutter']?.wave).toBe('square');
+  });
+
+  it('rejects a missing required sound, naming it', () => {
+    const raw = validRaw();
+    delete (raw.sfx as Loose)['develop'];
+    expect(errorsOf(raw).join('\n')).toContain('missing required sound "develop"');
+  });
+
+  it('rejects a bad wave and an out-of-range volume', () => {
+    const raw = validRaw();
+    (raw.sfx as Loose)['star'].wave = 'cowbell';
+    (raw.sfx as Loose)['cash'].volume = 3;
+    const text = errorsOf(raw).join('\n');
+    expect(text).toContain('sfx.json');
+    expect(text).toContain('wave');
+    expect(text).toContain('volume');
+  });
+});

@@ -182,6 +182,22 @@ export const SpeakerSchema = z.strictObject({ name: Text, portrait: Id.optional(
 export type Speaker = z.infer<typeof SpeakerSchema>;
 export const SpeakersSchema = z.record(Id, SpeakerSchema);
 
+export const SFX_NAMES = ['shutter', 'flash', 'star', 'cash', 'select', 'confirm', 'deny', 'develop', 'blip'] as const;
+
+export const SfxDefSchema = z.strictObject({
+  wave: z.enum(['sine', 'square', 'triangle', 'sawtooth', 'noise']),
+  freq: z.tuple([z.number().positive(), z.number().positive()]),
+  durationMs: z.number().positive(),
+  volume: Unit,
+});
+export type SfxDef = z.infer<typeof SfxDefSchema>;
+export const SfxSchema = z.record(Id, SfxDefSchema).superRefine((defs, ctx) => {
+  for (const name of SFX_NAMES) {
+    if (!(name in defs)) ctx.addIssue({ code: 'custom', message: `missing required sound "${name}"` });
+  }
+});
+export type Sfx = z.infer<typeof SfxSchema>;
+
 const AmountText = Text.refine((s) => s.includes('{amount}'), { message: 'must contain {amount}' });
 
 export const UiSchema = z.strictObject({

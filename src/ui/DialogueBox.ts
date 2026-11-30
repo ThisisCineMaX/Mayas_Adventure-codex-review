@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getSfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { GameEvents, type DialogueClosed } from '../game/events';
 import type { DialogueRunner, DialogueView } from '../systems/dialogue';
@@ -19,10 +20,12 @@ export class DialogueBox {
   private view: DialogueView | null = null;
   private shownChars = 0;
   private selected = 0;
+  private blipped = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly charsPerSecond: number,
+    private readonly blipHz: (speakerId: string) => number,
   ) {
     const panel = scene.add
       .rectangle(PANEL.x, PANEL_Y, PANEL.w, PANEL.h, 0x1a1a1f, 0.94)
@@ -53,7 +56,9 @@ export class DialogueBox {
     const full = this.view.text.length;
     if (this.shownChars < full) {
       this.shownChars = Math.min(full, this.shownChars + (deltaMs / 1000) * this.charsPerSecond);
-      this.body.setText(this.view.text.slice(0, Math.floor(this.shownChars)));
+      const revealed = this.view.text.slice(0, Math.floor(this.shownChars));
+      this.body.setText(revealed);
+      this.blipFor(revealed);
       if (this.shownChars >= full) this.renderChoices();
     }
 
@@ -61,8 +66,8 @@ export class DialogueBox {
     const typing = this.shownChars < full;
     if (!typing && this.view.choices.length > 0) {
       const n = this.view.choices.length;
-      if (this.presses.consumeAny('UP', 'W')) this.select((this.selected + n - 1) % n);
-      if (this.presses.consumeAny('DOWN', 'S')) this.select((this.selected + 1) % n);
+      if (this.presses.consumeAny('UP', 'W')) this.move((this.selected + n - 1) % n);
+      if (this.presses.consumeAny('DOWN', 'S')) this.move((this.selected + 1) % n);
     } else {
       // No choices on screen: drop arrow presses so they can't pre-select a choice that appears later.
       this.presses.consumeAny('UP', 'W', 'DOWN', 'S');
@@ -74,6 +79,7 @@ export class DialogueBox {
       this.renderChoices();
       return;
     }
+    getSfx().play('confirm');
     const choice = this.view.choices[this.selected];
     const next = this.runner.advance(choice?.index);
     if (next) this.show(next);
@@ -84,6 +90,7 @@ export class DialogueBox {
     this.view = view;
     this.shownChars = 0;
     this.selected = 0;
+    this.blipped = 0;
     this.name.setText(view.speaker);
     this.body.setText('');
     this.clearChoices();
@@ -98,6 +105,19 @@ export class DialogueBox {
       this.root.add(t);
     });
     this.select(0);
+  }
+
+  /** One blip per two newly revealed visible characters, at the current speaker's pitch. */
+  private blipFor(revealed: string): void {
+    const visible = revealed.replace(/\s/g, '').length;
+    if (visible - this.blipped < 2) return;
+    this.blipped = visible;
+    getSfx().blip(this.blipHz(this.view?.speakerId ?? ''));
+  }
+
+  private move(i: number): void {
+    getSfx().play('select');
+    this.select(i);
   }
 
   private select(i: number): void {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Direction } from '../content/schema';
 import { NpcSprite } from '../entities/NpcSprite';
 import { Player } from '../entities/Player';
+import { getSfx } from '../audio/sfx';
 import { GameEvents, type DialogueClosed, type ShootFinished } from '../game/events';
 import { getSession } from '../game/session';
 import { findInteractTarget } from '../systems/interact';
@@ -61,7 +62,7 @@ export class TownScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, w, h);
     this.cameras.main.setBounds(0, 0, w, h).startFollow(this.player, true).setRoundPixels(true);
     this.input.keyboard!.addCapture('SPACE,E,C');
-    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C']);
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'M']);
 
     const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
     const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
@@ -76,6 +77,7 @@ export class TownScene extends Phaser.Scene {
   override update(time: number): void {
     // Consume presses every frame, even while talking, so they can't pile up.
     const pressed = this.presses.consumeAny('SPACE', 'E');
+    if (this.presses.consume('M')) getSfx().toggleMute();
     if (this.presses.consume('C') && !this.talking) this.player.toggleCamera();
     const target = this.talking ? null : this.interactTarget();
     for (const npc of this.npcs) npc.showPrompt(npc.npcId === target);

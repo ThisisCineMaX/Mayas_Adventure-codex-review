@@ -3,6 +3,7 @@ import { GAME_WIDTH } from '../config';
 import { findMapErrors } from '../content/mapCheck';
 import { ContentError, loadContent, type ContentDb } from '../content/registry';
 import { findReferenceErrors } from '../content/validate';
+import { initSfx } from '../audio/sfx';
 import { registerAnimations } from '../entities/animations';
 import { initSession } from '../game/session';
 
@@ -56,6 +57,7 @@ export class BootScene extends Phaser.Scene {
     }
     for (const sprite of this.db.sprites.values()) registerAnimations(this, sprite);
     initSession(this.db);
+    initSfx(this.db);
     this.scene.start('Town');
     this.scene.launch('UI');
   }

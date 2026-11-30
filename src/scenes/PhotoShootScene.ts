@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getSfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Shoot } from '../content/schema';
 import { GameEvents, type ShootFinished } from '../game/events';
@@ -14,7 +15,7 @@ import { scoreShot, type ShotResult } from '../systems/shoot/scoring';
 import { ShootSession } from '../systems/shoot/session';
 import { latchKeys, type PressLatch } from '../ui/pressLatch';
 import { ShootResults } from '../ui/ShootResults';
-import { StarRating } from '../ui/StarRating';
+import { STAR_STAGGER_MS, StarRating } from '../ui/StarRating';
 import { Viewfinder } from '../ui/Viewfinder';
 
 type Phase = 'live' | 'review' | 'results';
@@ -186,6 +187,9 @@ export class PhotoShootScene extends Phaser.Scene {
     this.session.takeShot(result);
     this.updateHud();
     const { flashMs, reviewHoldMs } = getSession().db.tuning.shoot;
+    const sfx = getSfx();
+    sfx.play('shutter');
+    sfx.play('flash');
     this.flash.setAlpha(1);
     this.tweens.add({ targets: this.flash, alpha: 0, duration: flashMs });
     this.cameras.main.shake(120, 2 / GAME_WIDTH);
@@ -199,6 +203,9 @@ export class PhotoShootScene extends Phaser.Scene {
     const cx = frame.x + frame.w / 2;
     const top = Math.max(30, frame.y + 24);
     this.reviewStars.show(result.stars, cx, top);
+    for (let i = 0; i < result.stars; i++) {
+      this.time.delayedCall(i * STAR_STAGGER_MS, () => getSfx().play('star', { freqScale: 1 + i * 0.25 }));
+    }
     const bar = (y: number, label: string, value: number) => {
       const x = cx - 60;
       this.reviewObjects.push(

@@ -4,6 +4,7 @@ import {
   DialogueSchema,
   NpcSchema,
   QuestSchema,
+  SfxSchema,
   ShootSchema,
   SpeakersSchema,
   SpriteSchema,
@@ -13,6 +14,7 @@ import {
   type Dialogue,
   type Npc,
   type Quest,
+  type Sfx,
   type Shoot,
   type Speaker,
   type Sprite,
@@ -31,6 +33,7 @@ export type RawContent = {
   tuning: unknown;
   ui: unknown;
   speakers: unknown;
+  sfx: unknown;
 };
 
 export type ContentDb = {
@@ -43,6 +46,7 @@ export type ContentDb = {
   tuning: Tuning;
   ui: Ui;
   speakers: Record<string, Speaker>;
+  sfx: Sfx;
 };
 
 export class ContentError extends Error {
@@ -114,8 +118,9 @@ export function buildContent(raw: RawContent): ContentDb {
   const tuning = parseOne(TuningSchema, 'tuning.json', raw.tuning, errors);
   const ui = parseOne(UiSchema, 'ui.json', raw.ui, errors);
   const speakers = parseOne(SpeakersSchema, 'speakers.json', raw.speakers, errors);
-  if (errors.length > 0 || !assets || !tuning || !ui || !speakers) throw new ContentError(errors);
-  return { npcs, dialogues, quests, shoots, sprites, assets, tuning, ui, speakers };
+  const sfx = parseOne(SfxSchema, 'sfx.json', raw.sfx, errors);
+  if (errors.length > 0 || !assets || !tuning || !ui || !speakers || !sfx) throw new ContentError(errors);
+  return { npcs, dialogues, quests, shoots, sprites, assets, tuning, ui, speakers, sfx };
 }
 
 /** Re-keys Vite glob results from "../data/npcs/x.json" to "npcs/x.json". */
@@ -137,5 +142,6 @@ export function loadContent(): ContentDb {
     tuning: Object.values(import.meta.glob('../data/tuning.json', { eager: true, import: 'default' }))[0],
     ui: Object.values(import.meta.glob('../data/ui.json', { eager: true, import: 'default' }))[0],
     speakers: Object.values(import.meta.glob('../data/speakers.json', { eager: true, import: 'default' }))[0],
+    sfx: Object.values(import.meta.glob('../data/sfx.json', { eager: true, import: 'default' }))[0],
   });
 }

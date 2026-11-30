@@ -58,6 +58,7 @@ src/
     tuning.json         Global feel numbers (walk speed, text speed, flash length)
     ui.json             Every fixed UI string (title, age gate, shoot, town, album, errors)
     speakers.json       Built-in speakers (maya, glorp): name, portrait, blip
+    sfx.json            Synthesized sound effects (wave, pitch sweep, length, volume)
     npcs/<id>.json
     dialogue/<id>.json
     quests/<id>.json
@@ -68,6 +69,7 @@ src/
   game/                 session.ts (the live GameState), events.ts (typed event names)
   scenes/               One file per Phaser scene
   entities/             Player, Npc: sprite + physics body + animation
+  audio/                Sfx: Web Audio synthesis from sfx.json (browser glue, no game rules)
   ui/                   DialogueBox, Viewfinder, StarRating, and other widgets
 docs/                   Design docs, reference art, plans
 ```
@@ -230,6 +232,14 @@ A quest starts through a `startQuest` effect. After every state change the quest
 ```
 
 Speakers that are not NPC files. Must contain `maya` and `glorp`. `portrait` is optional and must be in `assets.images`; `blip` is Hz (80–1200). `speakerInfo(db, id)` returns `{ name, portrait, blip }` for an NPC, a speaker or (name = the id) an unknown id.
+
+### Sounds: `src/data/sfx.json`
+
+```json
+{ "shutter": { "wave": "noise", "freq": [1, 1], "durationMs": 90, "volume": 0.35 } }
+```
+
+All sound is synthesized (`src/audio/sfx.ts`), no audio files. `wave` is `sine|square|triangle|sawtooth|noise`; `freq` is `[startHz, endHz]` (a linear sweep; ignored for noise); `volume` 0–1. Required names: `shutter`, `flash`, `star`, `cash`, `select`, `confirm`, `deny`, `develop`, `blip`. `blip` supplies wave, length and volume of dialogue text blips; the pitch comes from the speaker's `blip` Hz. Use `getSfx().play(name)`. Sound starts after the first key press (browser rule); M in town mutes (saved in localStorage `maya.muted`).
 
 ### UI text: `src/data/ui.json`
 

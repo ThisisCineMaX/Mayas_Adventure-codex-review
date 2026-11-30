@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { speakerInfo } from '../content/registry';
 import { GameEvents, type DialogueOpen } from '../game/events';
 import { getSession } from '../game/session';
 import { DialogueRunner } from '../systems/dialogue';
@@ -14,7 +15,7 @@ export class UIScene extends Phaser.Scene {
 
   create(): void {
     const { db, state } = getSession();
-    this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond);
+    this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip);
     const onOpen = ({ npcId }: DialogueOpen) => {
       const npc = db.npcs.get(npcId);
       const dialogue = npc && db.dialogues.get(npc.dialogue);

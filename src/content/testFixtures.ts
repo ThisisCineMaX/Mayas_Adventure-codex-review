@@ -107,6 +107,12 @@ export function validRaw(): RawContent {
       maya: { name: 'Maya', portrait: 'portrait_maya', blip: 560 },
       glorp: { name: 'Mr. Glorp', portrait: 'portrait_glorp', blip: 110 },
     },
+    sfx: Object.fromEntries(
+      ['shutter', 'flash', 'star', 'cash', 'select', 'confirm', 'deny', 'develop', 'blip'].map((n) => [
+        n,
+        { wave: 'square', freq: [440, 220], durationMs: 100, volume: 0.2 },
+      ]),
+    ),
     ui: {
       title: { name: 'Title', tagline: 'Tag.', pressKey: 'Press Space' },
       ageGate: { question: 'Adult?', details: 'Details.', yes: 'Yes', no: 'No', refused: 'Go away.' },

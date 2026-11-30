@@ -216,25 +216,27 @@ A quest starts through a `startQuest` effect. After every state change the quest
 ```json
 {
   "id": "maya",
-  "texture": "maya_placeholder",
+  "texture": "maya",
   "frameWidth": 48,
   "frameHeight": 64,
   "body": { "w": 20, "h": 10, "offsetX": 14, "offsetY": 52 },
   "animations": {
-    "idle-down": { "frames": [0], "fps": 1 },
-    "walk-down": { "frames": [1, 2, 3, 4], "fps": 8 }
+    "idle-down": { "frames": [0, 1, 2, 3], "fps": 2 },
+    "walk-down": { "frames": [4, 5, 6, 7, 8, 9, 10, 11], "fps": 12 }
   }
 }
 ```
 
 Animations are named `<action>-<down|up|left|right>`. `body` is the collision box at the feet, relative to the frame. Swapping in the artist's sheet means a new PNG plus new frame numbers here, no code change.
 
+In town, WASD or the arrow keys move Maya. C raises or lowers her camera, including mid-stride. Her camera poses use `hold` while standing and `carry` while walking, with the same frame order and timing as `idle` and `walk`.
+
 ### Assets: `src/data/assets.json`
 
 ```json
 {
   "images": { "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png" },
-  "spritesheets": { "maya_placeholder": "assets/sprites/maya_placeholder.png" },
+  "spritesheets": { "maya": "assets/sprites/maya.png" },
   "tilesets": { "harbor_placeholder": "assets/tilesets/harbor_placeholder.png" },
   "tilemaps": { "old_harbor": "assets/maps/old_harbor.json" }
 }

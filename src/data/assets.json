@@ -3,7 +3,7 @@
     "bg_pier_placeholder": "assets/backgrounds/pier_placeholder.png"
   },
   "spritesheets": {
-    "maya_placeholder": "assets/sprites/maya_placeholder.png",
+    "maya": "assets/sprites/maya.png",
     "npc_placeholder": "assets/sprites/npc_placeholder.png"
   },
   "tilesets": {

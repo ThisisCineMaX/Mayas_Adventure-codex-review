@@ -28,14 +28,25 @@ describe('asset files', () => {
     }
   });
 
-  it('spritesheets are 5×4 frames and every animation frame exists', () => {
+  it('spritesheets contain whole frames and every animation frame exists', () => {
     for (const sprite of db.sprites.values()) {
       const png = PNG.sync.read(readFileSync(publicDir + db.assets.spritesheets[sprite.texture]));
-      expect(png.width, sprite.id).toBe(sprite.frameWidth * 5);
-      expect(png.height, sprite.id).toBe(sprite.frameHeight * 4);
+      expect(png.width % sprite.frameWidth, sprite.id).toBe(0);
+      expect(png.height % sprite.frameHeight, sprite.id).toBe(0);
       const frameCount = (png.width / sprite.frameWidth) * (png.height / sprite.frameHeight);
       for (const anim of Object.values(sprite.animations)) {
         for (const f of anim.frames) expect(f, sprite.id).toBeLessThan(frameCount);
+      }
+    }
+  });
+
+  it('Maya has matching idle and walk cycles with her camera lowered and raised', () => {
+    const maya = db.sprites.get('maya')!;
+    for (const direction of ['down', 'up', 'left', 'right']) {
+      for (const [action, count] of [['idle', 4], ['hold', 4], ['walk', 8], ['carry', 8]] as const) {
+        const animation = maya.animations[`${action}-${direction}`];
+        expect(animation?.frames, `${action}-${direction}`).toHaveLength(count);
+        expect(new Set(animation?.frames).size).toBe(count);
       }
     }
   });

@@ -60,8 +60,8 @@ export class TownScene extends Phaser.Scene {
     const { widthInPixels: w, heightInPixels: h } = this.map;
     this.physics.world.setBounds(0, 0, w, h);
     this.cameras.main.setBounds(0, 0, w, h).startFollow(this.player, true).setRoundPixels(true);
-    this.input.keyboard!.addCapture('SPACE,E');
-    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E']);
+    this.input.keyboard!.addCapture('SPACE,E,C');
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C']);
 
     const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
     const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
@@ -76,6 +76,7 @@ export class TownScene extends Phaser.Scene {
   override update(time: number): void {
     // Consume presses every frame, even while talking, so they can't pile up.
     const pressed = this.presses.consumeAny('SPACE', 'E');
+    if (this.presses.consume('C') && !this.talking) this.player.toggleCamera();
     const target = this.talking ? null : this.interactTarget();
     for (const npc of this.npcs) npc.showPrompt(npc.npcId === target);
     if (!pressed || !target || time < this.interactBlockedUntil) return;

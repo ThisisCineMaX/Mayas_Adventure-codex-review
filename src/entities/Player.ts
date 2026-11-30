@@ -3,11 +3,13 @@ import type { Direction, Sprite } from '../content/schema';
 import { moveVector } from '../systems/movement';
 
 type Keys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
+const CAMERA_POSES = { idle: 'hold', walk: 'carry' } as const;
 
 /** Maya in town: arrows/WASD movement, 4-direction animations, feet-only collision box. */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   private _facing: Direction = 'down';
   private frozen = false;
+  private cameraRaised = false;
   private readonly keys: Keys;
 
   constructor(
@@ -32,6 +34,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   get facing(): Direction {
     return this._facing;
+  }
+
+  toggleCamera(): void {
+    const action = this.anims.currentAnim?.key === this.animKey('walk') ? 'walk' : 'idle';
+    // Phaser numbers AnimationFrames from one, but play() takes a zero-based startFrame.
+    const startFrame = (this.anims.currentFrame?.index ?? 1) - 1;
+    this.cameraRaised = !this.cameraRaised;
+    this.play({ key: this.animKey(action), startFrame });
   }
 
   /** Stops movement while dialogue or a scene change is happening. */
@@ -70,6 +80,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private animKey(action: 'idle' | 'walk'): string {
-    return `${this.sprite.id}:${action}-${this._facing}`;
+    const pose = this.cameraRaised ? CAMERA_POSES[action] : action;
+    return `${this.sprite.id}:${pose}-${this._facing}`;
   }
 }

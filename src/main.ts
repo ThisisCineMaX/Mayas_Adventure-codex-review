@@ -3,6 +3,7 @@ import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { getSession } from './game/session';
 import { BootScene } from './scenes/BootScene';
 import { PhotoShootScene } from './scenes/PhotoShootScene';
+import { TitleScene } from './scenes/TitleScene';
 import { TownScene } from './scenes/TownScene';
 import { UIScene } from './scenes/UIScene';
 
@@ -16,7 +17,7 @@ const game = new Phaser.Game({
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
-  scene: [BootScene, TownScene, UIScene, PhotoShootScene],
+  scene: [BootScene, TitleScene, TownScene, UIScene, PhotoShootScene],
 });
 
 // Dev only: lets browser automation and the console inspect the running game.

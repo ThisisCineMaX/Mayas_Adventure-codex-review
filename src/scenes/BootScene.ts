@@ -10,7 +10,7 @@ import { initSession } from '../game/session';
 /** Shown only when ui.json itself failed to load, so the header can't come from data. */
 const FALLBACK_ERROR_HEADER = 'CONTENT ERRORS — fix src/data/ and public/assets/maps/:';
 
-/** Validates content, loads every asset in assets.json, then starts the town. Shows content errors on screen. */
+/** Validates content, loads every asset in assets.json, then starts the title screen. Shows content errors on screen. */
 export class BootScene extends Phaser.Scene {
   private db: ContentDb | null = null;
   private errors: string[] = [];
@@ -58,8 +58,7 @@ export class BootScene extends Phaser.Scene {
     for (const sprite of this.db.sprites.values()) registerAnimations(this, sprite);
     initSession(this.db);
     initSfx(this.db);
-    this.scene.start('Town');
-    this.scene.launch('UI');
+    this.scene.start('Title');
   }
 
   private showErrors(): void {

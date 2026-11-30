@@ -189,6 +189,17 @@ export function validRaw(): RawContent {
       },
       album: { title: 'Album', locked: '???', empty: 'Nothing yet', closeHint: 'Esc: close', counter: '{page} / {total}' },
       bag: { title: 'Bag', empty: 'Empty', giveHint: 'Give to {name}', closeHint: 'Esc: close', keyItem: 'Key item' },
+      shop: { broke: 'Broke', owned: 'Own {count}', price: '{amount}$', money: '{amount}$', buyHint: 'Space: buy', empty: 'Empty', closeHint: 'Esc: close' },
+      board: {
+        title: 'Board',
+        contract: '{shot} / {total}',
+        giver: 'From {name}',
+        buyNudge: 'H: hint {amount}$',
+        nudgeBought: 'Hint bought',
+        broke: 'Broke',
+        empty: 'Empty',
+        closeHint: 'Esc: close',
+      },
       gift: {
         loved: '{name} loves {item}',
         liked: '{name} likes {item}',

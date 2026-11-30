@@ -304,6 +304,17 @@ export const UiSchema = z.strictObject({
   }),
   album: z.strictObject({ title: Text, locked: Text, empty: Text, closeHint: Text, counter: Template('page', 'total') }),
   bag: z.strictObject({ title: Text, empty: Text, giveHint: Text, closeHint: Text, keyItem: Text }),
+  shop: z.strictObject({ broke: Text, owned: Template('count'), price: AmountText, money: AmountText, buyHint: Text, empty: Text, closeHint: Text }),
+  board: z.strictObject({
+    title: Text,
+    contract: Template('shot', 'total'),
+    giver: Template('name'),
+    buyNudge: AmountText,
+    nudgeBought: Text,
+    broke: Text,
+    empty: Text,
+    closeHint: Text,
+  }),
   gift: z.strictObject({
     loved: Template('name', 'item'),
     liked: Template('name', 'item'),

@@ -3,6 +3,8 @@ import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { getSession } from './game/session';
 import { AlbumScene } from './scenes/AlbumScene';
 import { BagScene } from './scenes/BagScene';
+import { BoardScene } from './scenes/BoardScene';
+import { ShopScene } from './scenes/ShopScene';
 import { BootScene } from './scenes/BootScene';
 import { CutsceneScene } from './scenes/CutsceneScene';
 import { PhotoShootScene } from './scenes/PhotoShootScene';
@@ -24,7 +26,7 @@ const game = new Phaser.Game({
   // Tab opens the album and the intro tells players to press it: never let the browser move focus off the game.
   input: { keyboard: { capture: [Phaser.Input.Keyboard.KeyCodes.TAB] } },
   // Toast is last so it draws over every other scene.
-  scene: [BootScene, TitleScene, CutsceneScene, TownScene, UIScene, PhotoShootScene, AlbumScene, BagScene, ToastScene],
+  scene: [BootScene, TitleScene, CutsceneScene, TownScene, UIScene, PhotoShootScene, AlbumScene, BagScene, ShopScene, BoardScene, ToastScene],
 });
 
 // Dev only: lets browser automation and the console inspect the running game.

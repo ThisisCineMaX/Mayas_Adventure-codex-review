@@ -3,7 +3,7 @@ import { exitAt, type MapExit } from '../content/mapObjects';
 import type { Direction } from '../content/schema';
 import { NpcSprite } from '../entities/NpcSprite';
 import { Player } from '../entities/Player';
-import { GameEvents, type DialogueClosed, type ShootFinished, type Toast } from '../game/events';
+import { GameEvents, type DialogueClosed, type Toast } from '../game/events';
 import { writeSlot } from '../game/saveSlot';
 import { getSession } from '../game/session';
 import { sleep } from '../systems/days';
@@ -15,6 +15,7 @@ import { ActionSpot } from './town/ActionSpot';
 import { buildPlaceMap, fadeCamera, fitCamera } from './town/placeMap';
 import { sleepToast } from './town/townText';
 import { openBag } from './town/openBag';
+import { openBoard, openShop } from './town/openShop';
 
 const OPPOSITE: Record<Direction, Direction> = { down: 'up', up: 'down', left: 'right', right: 'left' };
 
@@ -86,8 +87,8 @@ export class TownScene extends Phaser.Scene {
     if (fadeMs > 0) this.cameras.main.fadeIn(fadeMs);
     // Re-entry guard: exits stay off while arriving, so a mashed key or a held direction can't bounce her back.
     this.exitsReadyAt = this.time.now + fadeMs;
-    this.input.keyboard!.addCapture('SPACE,E,C,TAB,I');
-    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'TAB', 'I']);
+    this.input.keyboard!.addCapture('SPACE,E,C,TAB,I,J');
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'TAB', 'I', 'J']);
     this.listen();
   }
 
@@ -97,10 +98,12 @@ export class TownScene extends Phaser.Scene {
     const camera = this.presses.consume('C');
     const album = this.presses.consume('TAB');
     const bag = this.presses.consume('I');
+    const board = this.presses.consume('J');
     const free = !this.talking && !this.busy;
     if (camera && free) this.player.toggleCamera();
     if (album && free) return this.openAlbum();
     if (bag && free) return this.openBag();
+    if (board && free) return this.openBoard();
     if (free && time >= this.exitsReadyAt) {
       const exit = exitAt(this.exits, this.player.x, this.player.y);
       if (exit) return this.walkOut(exit);
@@ -113,19 +116,14 @@ export class TownScene extends Phaser.Scene {
   }
 
   private listen(): void {
-    const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
-    const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
-    const onAlbumClosed = () => this.onShootFinished();
-    const onBagClosed = () => this.onShootFinished();
+    const onClosed = (payload: DialogueClosed) => this.onDialogueClosed(payload);
+    const onBack = () => this.onBack();
+    const backEvents = [GameEvents.ShootFinished, GameEvents.AlbumClosed, GameEvents.BagClosed, GameEvents.ShopClosed, GameEvents.BoardClosed];
     this.game.events.on(GameEvents.DialogueClosed, onClosed);
-    this.game.events.on(GameEvents.ShootFinished, onShootFinished);
-    this.game.events.on(GameEvents.AlbumClosed, onAlbumClosed);
-    this.game.events.on(GameEvents.BagClosed, onBagClosed);
+    for (const e of backEvents) this.game.events.on(e, onBack);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(GameEvents.DialogueClosed, onClosed);
-      this.game.events.off(GameEvents.ShootFinished, onShootFinished);
-      this.game.events.off(GameEvents.AlbumClosed, onAlbumClosed);
-      this.game.events.off(GameEvents.BagClosed, onBagClosed);
+      for (const e of backEvents) this.game.events.off(e, onBack);
     });
   }
 
@@ -149,8 +147,9 @@ export class TownScene extends Phaser.Scene {
     this.game.events.emit(GameEvents.DialogueOpen, { npcId });
   }
 
-  /** `sleep`: fade out, next day (rent), toast, autosave, fade in. `board` is wired by the Board scene task. */
+  /** `sleep`: fade out, next day (rent), toast, autosave, fade in. `board`: the scandal board. */
   private useAction(action: string): void {
+    if (action === 'board') return this.openBoard();
     if (action !== 'sleep') return;
     const { db, state } = getSession();
     this.fade(() => {
@@ -193,10 +192,14 @@ export class TownScene extends Phaser.Scene {
     writeSlot(getSession().state);
   }
 
-  private onDialogueClosed(pendingShoot: string | null): void {
+  private onDialogueClosed({ pendingShoot, pendingShop }: DialogueClosed): void {
     this.talking = false;
     this.player.setFrozen(false);
     this.interactBlockedUntil = this.time.now + getSession().db.tuning.interact.cooldownMs;
+    if (pendingShoot === null && pendingShop !== null) {
+      this.player.setFrozen(true);
+      return openShop(this, pendingShop);
+    }
     if (pendingShoot === null) return;
     this.rememberPosition(); // the shoot autosaves once settled
     this.player.setFrozen(true);
@@ -220,8 +223,14 @@ export class TownScene extends Phaser.Scene {
     openBag(this, target?.kind === 'npc' ? target.id : null);
   }
 
-  /** Back from a shoot or the album: wake everything and swallow stray presses. */
-  private onShootFinished(): void {
+  /** J or the corkboard: the scandal board. */
+  private openBoard(): void {
+    this.player.setFrozen(true);
+    openBoard(this);
+  }
+
+  /** Back from a shoot, the album, the bag, the shop or the board: wake everything and swallow stray presses. */
+  private onBack(): void {
     this.presses.clear();
     if (this.scene.isPaused()) this.scene.resume();
     else this.scene.wake();

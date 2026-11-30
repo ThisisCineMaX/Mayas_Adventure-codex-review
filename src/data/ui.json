@@ -56,6 +56,25 @@
     "closeHint": "Esc / I: close",
     "keyItem": "Key item"
   },
+  "shop": {
+    "broke": "Maya checks her pockets. Lint, regret, no money.",
+    "owned": "Have: {count}",
+    "price": "{amount}$",
+    "money": "Cash: {amount}$",
+    "buyHint": "Space: buy",
+    "empty": "Nothing for sale. Capitalism has taken a day off.",
+    "closeHint": "Esc: leave"
+  },
+  "board": {
+    "title": "The Scandal Board",
+    "contract": "Contract: {shot} / {total} portraits",
+    "giver": "From {name}",
+    "buyNudge": "H: buy a hint ({amount}$)",
+    "nudgeBought": "Hint bought. Money well wasted.",
+    "broke": "Can't afford a hint. Gossip isn't free.",
+    "empty": "No scandals pinned up. Go cause some.",
+    "closeHint": "Esc / J: close"
+  },
   "gift": {
     "loved": "{name} clutches the {item} and stares at Maya for far too long. Hearts everywhere.",
     "liked": "{name} likes the {item}. A little blush, a lot of interest.",

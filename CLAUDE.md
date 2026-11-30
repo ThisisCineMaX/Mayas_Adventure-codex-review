@@ -2,7 +2,7 @@
 
 Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks and bribes her way through a top-down pixel-art town to collect willing portraits for an alien client. Design lives in [docs/Maya's Adventuretrip — Concept Design.md](docs/Maya's%20Adventuretrip%20—%20Concept%20Design.md); Maya's sprite spec is in [docs/Maya Sprite Brief.md](docs/Maya%20Sprite%20Brief.md). Read the concept doc before adding content.
 
-**Current stage:** full prototype, Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album). Plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
+**Current stage:** full prototype. Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album) is done and merged into `prototype`, the working branch; Phase B (trading loop, second target) is next. Plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
 
 ## Commands
 

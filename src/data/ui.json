@@ -13,7 +13,9 @@
   },
   "shoot": {
     "controls": "Arrows/WASD aim · Q/E zoom · Space shoot · Esc leave",
-    "bestShot": "BEST SHOT",
+    "framing": "FRAMING",
+    "timing": "TIMING",
+    "quote": "\"{text}\"",
     "backToTown": "Space: back to town",
     "shakeIt": "Shake it!",
     "developing": "Developing...",
@@ -28,7 +30,12 @@
     "title": "The Collection",
     "locked": "???",
     "empty": "Nothing here yet. Go be a nuisance.",
-    "close": "Close"
+    "closeHint": "Esc: Close",
+    "counter": "◀  {page} / {total}  ▶"
+  },
+  "sound": {
+    "on": "Sound on",
+    "off": "Sound off"
   },
   "errors": {
     "header": "CONTENT ERRORS — fix these content files (src/data/, public/assets/maps/):"

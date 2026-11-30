@@ -75,8 +75,8 @@ export function validRaw(): RawContent {
       },
     },
     cutscenes: {
-      'cutscenes/c.json': {
-        id: 'c',
+      'cutscenes/intro.json': {
+        id: 'intro',
         background: 'bg',
         actors: [
           { id: 'glorp', sprite: 'hero', x: 100, y: 200, facing: 'left', tint: '#8FBF6A' },
@@ -99,6 +99,7 @@ export function validRaw(): RawContent {
     assets: {
       images: {
         bg: 'assets/bg.png',
+        bg_pier_placeholder: 'assets/bg_pier.png',
         portrait_maya: 'assets/portrait_maya.png',
         portrait_glorp: 'assets/portrait_glorp.png',
         reveal_1: 'assets/reveal_1.png',
@@ -111,9 +112,22 @@ export function validRaw(): RawContent {
     },
     tuning: {
       player: { walkSpeed: 90 },
-      interact: { range: 28 },
+      interact: { range: 28, cooldownMs: 150 },
       dialogue: { charsPerSecond: 45 },
-      shoot: { flashMs: 120, reviewHoldMs: 900, developMs: 2600, shakeCut: 0.15 },
+      shoot: { flashMs: 120, reviewHoldMs: 900, developMs: 2600, shakeCut: 0.15, hurryScale: 4, leaveGraceMs: 400 },
+      reveal: {
+        slideMs: 560,
+        popHoldMs: 450,
+        restMs: 420,
+        starsBeforeMs: 260,
+        starStaggerMs: 280,
+        portraitSlideMs: 320,
+        payBeforeMs: 260,
+        payCountMs: 900,
+        hintBeforeMs: 350,
+        hintBlinkMs: 520,
+      },
+      hud: { moneyCountMs: 600, moneyBumpMs: 260, toastMs: 1100 },
     },
     speakers: {
       maya: { name: 'Maya', portrait: 'portrait_maya', blip: 560 },
@@ -130,7 +144,9 @@ export function validRaw(): RawContent {
       ageGate: { question: 'Adult?', details: 'Details.', yes: 'Yes', no: 'No', refused: 'Go away.' },
       shoot: {
         controls: 'Controls',
-        bestShot: 'BEST SHOT',
+        framing: 'FRAMING',
+        timing: 'TIMING',
+        quote: '"{text}"',
         backToTown: 'Space: back to town',
         shakeIt: 'Shake it!',
         developing: 'Developing...',
@@ -138,7 +154,8 @@ export function validRaw(): RawContent {
         unpaid: 'UNPAID',
       },
       town: { money: '{amount}$', albumHint: 'Tab: album' },
-      album: { title: 'Album', locked: '???', empty: 'Nothing yet', close: 'Close' },
+      album: { title: 'Album', locked: '???', empty: 'Nothing yet', closeHint: 'Esc: close', counter: '{page} / {total}' },
+      sound: { on: 'Sound on', off: 'Sound off' },
       errors: { header: 'CONTENT ERRORS' },
     },
   });

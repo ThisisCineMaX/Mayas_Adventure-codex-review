@@ -1,0 +1,49 @@
+import Phaser from 'phaser';
+import { GAME_WIDTH } from '../config';
+import { GameEvents, type SoundToggled } from '../game/events';
+import { getSession } from '../game/session';
+
+const TOAST = { y: 30, fadeMs: 200, padX: 8, padY: 4 };
+
+/**
+ * An always-on overlay above every scene (launched by Boot, last in the scene list): shows short notices
+ * such as "Sound off" when M is pressed, whatever scene is running. It reads no input.
+ */
+export class ToastScene extends Phaser.Scene {
+  private text!: Phaser.GameObjects.Text;
+  private hide: Phaser.Time.TimerEvent | null = null;
+
+  constructor() {
+    super('Toast');
+  }
+
+  create(): void {
+    this.text = this.add
+      .text(GAME_WIDTH / 2, TOAST.y, '', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#F4ECD8',
+        backgroundColor: '#1A1A1FCC',
+        padding: { x: TOAST.padX, y: TOAST.padY },
+      })
+      .setOrigin(0.5)
+      .setDepth(10000)
+      .setVisible(false);
+    const onSound = ({ muted }: SoundToggled) => {
+      const { ui } = getSession().db;
+      this.show(muted ? ui.sound.off : ui.sound.on);
+    };
+    this.game.events.on(GameEvents.SoundToggled, onSound);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(GameEvents.SoundToggled, onSound));
+  }
+
+  show(message: string): void {
+    this.tweens.killTweensOf(this.text);
+    this.hide?.remove();
+    this.text.setText(message).setAlpha(1).setVisible(true);
+    this.hide = this.time.delayedCall(getSession().db.tuning.hud.toastMs, () => {
+      this.tweens.add({ targets: this.text, alpha: 0, duration: TOAST.fadeMs, onComplete: () => this.text.setVisible(false) });
+    });
+  }
+}

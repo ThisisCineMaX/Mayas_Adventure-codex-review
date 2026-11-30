@@ -8,7 +8,7 @@ import { DialogueRunner } from '../systems/dialogue';
 import { DialogueBox } from '../ui/DialogueBox';
 import { getSfx } from '../audio/sfx';
 
-const MONEY = { x: GAME_WIDTH - 10, y: 8, countMs: 600, bumpScale: 1.5, bumpMs: 260 };
+const MONEY = { x: GAME_WIDTH - 10, y: 8, bumpScale: 1.5 };
 
 /** Overlay on top of Town: the money HUD and the dialogue box (later: clock, album, scandal board). */
 export class UIScene extends Phaser.Scene {
@@ -72,7 +72,7 @@ export class UIScene extends Phaser.Scene {
     this.moneyCount = this.tweens.addCounter({
       from,
       to: state.money,
-      duration: MONEY.countMs,
+      duration: db.tuning.hud.moneyCountMs,
       ease: 'Cubic.Out',
       onUpdate: (tween) => {
         this.moneyDisplayed = Math.round(tween.getValue() ?? 0);
@@ -80,7 +80,7 @@ export class UIScene extends Phaser.Scene {
       },
     });
     this.money.setScale(MONEY.bumpScale);
-    this.tweens.add({ targets: this.money, scale: 1, duration: MONEY.bumpMs, ease: 'Back.Out' });
+    this.tweens.add({ targets: this.money, scale: 1, duration: db.tuning.hud.moneyBumpMs, ease: 'Back.Out' });
     if (gained) getSfx().play('cash');
   }
 }

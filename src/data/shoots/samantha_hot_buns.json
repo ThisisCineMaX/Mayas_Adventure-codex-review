@@ -13,7 +13,8 @@
       { "x": 440, "y": 312 },
       { "x": 320, "y": 290 }
     ],
-    "speed": 40
+    "speed": 40,
+    "prop": { "color": "#D9A25B", "stroke": "#8B5E3C", "w": 90, "h": 14, "yFrac": 0.56, "angle": -8, "fidget": { "state": "fidget", "px": 2 } }
   },
   "poses": [
     { "state": "pose", "cue": "♥ SMOLDER ♥", "quality": 1.0, "durationMs": [600, 900], "weight": 2, "moves": false, "windup": { "cue": "*licks lips*", "durationMs": [350, 500] } },

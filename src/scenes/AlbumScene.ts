@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { getSfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { fillText } from '../content/text';
 import { GameEvents } from '../game/events';
 import { getSession } from '../game/session';
 import { albumPages, type AlbumPage } from '../systems/album';
@@ -37,7 +38,7 @@ export class AlbumScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, 20, db.ui.album.title, { ...TEXT, fontSize: '22px', fontStyle: 'bold', color: '#FFE066' }).setOrigin(0.5);
     this.counter = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 22, '', { ...TEXT, fontSize: '14px' }).setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH - 10, GAME_HEIGHT - 8, `Esc: ${db.ui.album.close}`, { ...TEXT, fontSize: '11px', color: '#A9A9B3' })
+      .text(GAME_WIDTH - 10, GAME_HEIGHT - 8, db.ui.album.closeHint, { ...TEXT, fontSize: '11px', color: '#A9A9B3' })
       .setOrigin(1, 1);
 
     this.input.keyboard!.addCapture('TAB,LEFT,RIGHT');
@@ -71,7 +72,7 @@ export class AlbumScene extends Phaser.Scene {
       this.pageObjs.push(this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, db.ui.album.empty, { ...TEXT, fontSize: '16px' }).setOrigin(0.5));
       return;
     }
-    this.counter.setText(`◀  ${this.index + 1} / ${this.pages.length}  ▶`);
+    this.counter.setText(fillText(db.ui.album.counter, { page: this.index + 1, total: this.pages.length }));
     const filled = page.stars !== null;
     const card = new Polaroid(this, CARD.x, CARD.y, page.reveal ?? 'npc_placeholder', filled ? page.name : db.ui.album.locked);
     card.root.setAngle(TILT);
@@ -90,7 +91,7 @@ export class AlbumScene extends Phaser.Scene {
     this.stars ??= new StarRating(this, 30, 5, 100);
     this.stars.show(page.stars ?? 0, PANEL_X + 50, 118);
     const bubble = this.add.rectangle(PANEL_X, 150, PANEL_W, 120, 0xf4ecd8).setOrigin(0).setStrokeStyle(2, 0x1a1a1f);
-    const review = this.add.text(PANEL_X + 8, 158, `"${page.review ?? ''}"`, {
+    const review = this.add.text(PANEL_X + 8, 158, fillText(db.ui.shoot.quote, { text: page.review ?? '' }), {
       fontFamily: 'monospace',
       fontSize: '12px',
       color: '#1A1A1F',

@@ -77,6 +77,14 @@ export function speakerInfo(db: ContentDb, id: string): SpeakerInfo {
   };
 }
 
+/** Default soles row: 2 px above the frame bottom, where the placeholder frames put them. */
+const DEFAULT_FEET_INSET = 2;
+
+/** Origin Y (0-1) that puts a sprite's soles on its position: `feetY` from the layout, else frameHeight - 2. */
+export function feetOriginY(sprite: Sprite): number {
+  return (sprite.feetY ?? sprite.frameHeight - DEFAULT_FEET_INSET) / sprite.frameHeight;
+}
+
 export function speakerName(db: ContentDb, id: string): string {
   return speakerInfo(db, id).name;
 }

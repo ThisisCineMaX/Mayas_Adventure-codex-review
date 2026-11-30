@@ -8,7 +8,7 @@ const npc = (raw: RawContent) => (raw.npcs as Loose)['npcs/sam.json'];
 const dlg = (raw: RawContent) => (raw.dialogues as Loose)['dialogue/sam.json'];
 const quest = (raw: RawContent) => (raw.quests as Loose)['quests/q.json'];
 const shoot = (raw: RawContent) => (raw.shoots as Loose)['shoots/s.json'];
-const cutscene = (raw: RawContent) => (raw.cutscenes as Loose)['cutscenes/c.json'];
+const cutscene = (raw: RawContent) => (raw.cutscenes as Loose)['cutscenes/intro.json'];
 const sprite = (raw: RawContent) => (raw.sprites as Loose)['sprites/hero.json'];
 
 /** Breaks the fixture with `mutate`, then returns the reference errors. */
@@ -147,7 +147,7 @@ describe('hook data references', () => {
 
   describe('cutscenes', () => {
     it('flags a missing background', () => {
-      expectOne(refErrors((r) => (cutscene(r).background = 'nope')), 'cutscene c: background "nope" is not in assets.images');
+      expectOne(refErrors((r) => (cutscene(r).background = 'nope')), 'cutscene intro: background "nope" is not in assets.images');
     });
 
     it('flags a missing actor sprite', () => {
@@ -161,5 +161,28 @@ describe('hook data references', () => {
     it('flags a missing dialogue', () => {
       expectOne(refErrors((r) => (cutscene(r).dialogue = 'nobody')), 'missing dialogue "nobody"');
     });
+  });
+
+  describe('ids the code starts by name', () => {
+    it('requires the intro cutscene the title screen starts, naming the file to add', () => {
+      const errors = refErrors((r) => delete (r.cutscenes as Loose)['cutscenes/intro.json']);
+      expectOne(errors, 'cutscenes/intro.json');
+      expect(errors[0]).toContain('"intro"');
+    });
+
+    it('requires the title background image, naming assets.json', () => {
+      const errors = refErrors((r) => delete (r.assets as Loose).images['bg_pier_placeholder']);
+      expectOne(errors, 'assets.json');
+      expect(errors[0]).toContain('"bg_pier_placeholder"');
+    });
+  });
+
+  it('accepts a shoot prop whose fidget names a pose state, and flags one that does not', () => {
+    const prop = { color: '#D9A25B', stroke: '#8B5E3C', w: 90, h: 14, yFrac: 0.56, angle: -8, fidget: { state: 'blink', px: 2 } };
+    expect(refErrors((r) => (shoot(r).subject.prop = prop))).toEqual([]);
+    expectOne(
+      refErrors((r) => (shoot(r).subject.prop = { ...prop, fidget: { state: 'wiggle', px: 2 } })),
+      'shoot s: prop fidget state "wiggle" is not one of its poses',
+    );
   });
 });

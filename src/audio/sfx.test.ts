@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildContent } from '../content/registry';
 import { validRaw } from '../content/testFixtures';
-import { Sfx } from './sfx';
+import { getSfx, initSfx, muteKeyHandler, Sfx } from './sfx';
 
 const defs = buildContent(validRaw()).sfx;
 
@@ -168,5 +168,59 @@ describe('Sfx', () => {
     await expect(sfx.unlock()).resolves.toBe(false);
     expect(() => sfx.play('shutter')).not.toThrow();
     await Promise.resolve();
+  });
+});
+
+describe('M mutes everywhere', () => {
+  const key = (code: string, repeat = false) => ({ code, repeat });
+
+  it('M toggles mute, reports the new state, silences and restores playback', () => {
+    const { ctx, log } = fakeCtx();
+    const sfx = new Sfx(defs, () => ctx);
+    sfx.unlock();
+    const toggled: boolean[] = [];
+    const onKey = muteKeyHandler(sfx, (muted) => toggled.push(muted));
+    const before = sfx.muted;
+    onKey(key('KeyM'));
+    expect(sfx.muted).toBe(!before);
+    onKey(key('KeyM'));
+    expect(sfx.muted).toBe(before);
+    expect(toggled).toEqual([!before, before]);
+    if (sfx.muted) sfx.toggleMute();
+    onKey(key('KeyM'));
+    sfx.play('shutter');
+    expect(log.started).toBe(0);
+    onKey(key('KeyM'));
+    sfx.play('shutter');
+    expect(log.started).toBe(1);
+  });
+
+  it('ignores key repeat and other keys', () => {
+    const sfx = new Sfx(defs, () => null);
+    const toggled: boolean[] = [];
+    const onKey = muteKeyHandler(sfx, (muted) => toggled.push(muted));
+    const before = sfx.muted;
+    onKey(key('KeyM', true));
+    onKey(key('KeyN'));
+    onKey(key('Space'));
+    expect(sfx.muted).toBe(before);
+    expect(toggled).toEqual([]);
+  });
+
+  it('initSfx listens for M on the window and reports each toggle', () => {
+    const listeners: ((e: unknown) => void)[] = [];
+    vi.stubGlobal('window', {
+      addEventListener: (_type: string, fn: (e: unknown) => void) => listeners.push(fn),
+      removeEventListener: (_type: string, fn: (e: unknown) => void) => listeners.splice(listeners.indexOf(fn), 1),
+    });
+    const { ctx } = fakeCtx();
+    vi.stubGlobal('AudioContext', vi.fn(function () { return ctx; }));
+    const toggled: boolean[] = [];
+    const sfx = initSfx(buildContent(validRaw()), (muted) => toggled.push(muted));
+    expect(getSfx()).toBe(sfx);
+    const before = sfx.muted;
+    for (const fn of [...listeners]) fn(key('KeyM'));
+    expect(sfx.muted).toBe(!before);
+    expect(toggled).toEqual([!before]);
   });
 });

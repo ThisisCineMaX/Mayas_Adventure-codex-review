@@ -6,6 +6,7 @@ import { BootScene } from './scenes/BootScene';
 import { CutsceneScene } from './scenes/CutsceneScene';
 import { PhotoShootScene } from './scenes/PhotoShootScene';
 import { TitleScene } from './scenes/TitleScene';
+import { ToastScene } from './scenes/ToastScene';
 import { TownScene } from './scenes/TownScene';
 import { UIScene } from './scenes/UIScene';
 
@@ -19,7 +20,10 @@ const game = new Phaser.Game({
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
-  scene: [BootScene, TitleScene, CutsceneScene, TownScene, UIScene, PhotoShootScene, AlbumScene],
+  // Tab opens the album and the intro tells players to press it: never let the browser move focus off the game.
+  input: { keyboard: { capture: [Phaser.Input.Keyboard.KeyCodes.TAB] } },
+  // Toast is last so it draws over every other scene.
+  scene: [BootScene, TitleScene, CutsceneScene, TownScene, UIScene, PhotoShootScene, AlbumScene, ToastScene],
 });
 
 // Dev only: lets browser automation and the console inspect the running game.

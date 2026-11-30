@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import type { Direction } from '../content/schema';
 import { NpcSprite } from '../entities/NpcSprite';
 import { Player } from '../entities/Player';
-import { getSfx } from '../audio/sfx';
 import { GameEvents, type DialogueClosed, type ShootFinished } from '../game/events';
 import { getSession } from '../game/session';
 import { findInteractTarget } from '../systems/interact';
@@ -10,8 +9,6 @@ import { latchKeys, type PressLatch } from '../ui/pressLatch';
 
 const MAP_KEY = 'old_harbor';
 const ABOVE_DEPTH = 10000;
-/** After a dialogue closes or the scene wakes, ignore interact this long so one press can't reopen it. */
-const INTERACT_COOLDOWN_MS = 150;
 const OPPOSITE: Record<Direction, Direction> = { down: 'up', up: 'down', left: 'right', right: 'left' };
 
 /** One screen of Old Harbor: the Tiled map, Maya and the NPCs she can talk to. */
@@ -62,7 +59,7 @@ export class TownScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, w, h);
     this.cameras.main.setBounds(0, 0, w, h).startFollow(this.player, true).setRoundPixels(true);
     this.input.keyboard!.addCapture('SPACE,E,C,TAB');
-    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'M', 'TAB']);
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'TAB']);
 
     const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
     const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
@@ -80,7 +77,6 @@ export class TownScene extends Phaser.Scene {
   override update(time: number): void {
     // Consume presses every frame, even while talking, so they can't pile up.
     const pressed = this.presses.consumeAny('SPACE', 'E');
-    if (this.presses.consume('M')) getSfx().toggleMute();
     if (this.presses.consume('C') && !this.talking) this.player.toggleCamera();
     if (this.presses.consume('TAB') && !this.talking) return this.openAlbum();
     const target = this.talking ? null : this.interactTarget();
@@ -106,7 +102,7 @@ export class TownScene extends Phaser.Scene {
   private onDialogueClosed(pendingShoot: string | null): void {
     this.talking = false;
     this.player.setFrozen(false);
-    this.interactBlockedUntil = this.time.now + INTERACT_COOLDOWN_MS;
+    this.interactBlockedUntil = this.time.now + getSession().db.tuning.interact.cooldownMs;
     if (pendingShoot === null) return;
     this.player.setFrozen(true);
     this.scene.sleep('UI');
@@ -129,6 +125,6 @@ export class TownScene extends Phaser.Scene {
     else this.scene.wake();
     this.scene.wake('UI');
     this.player.setFrozen(false);
-    this.interactBlockedUntil = this.time.now + INTERACT_COOLDOWN_MS;
+    this.interactBlockedUntil = this.time.now + getSession().db.tuning.interact.cooldownMs;
   }
 }

@@ -132,7 +132,7 @@ describe('hook data schemas', () => {
 
   it('rejects ui.json with a missing key', () => {
     const raw = validRaw();
-    delete (raw.ui as Loose).album.close;
+    delete (raw.ui as Loose).album.closeHint;
     expect(errorsOf(raw).join('\n')).toContain('ui.json');
   });
 
@@ -170,5 +170,84 @@ describe('sfx.json', () => {
     expect(text).toContain('sfx.json');
     expect(text).toContain('wave');
     expect(text).toContain('volume');
+  });
+});
+
+describe('final-review data additions', () => {
+  const sprite = (raw: RawContent) => (raw.sprites as Loose)['sprites/hero.json'];
+  const prop = { color: '#D9A25B', stroke: '#8B5E3C', w: 90, h: 14, yFrac: 0.56, angle: -8, fidget: { state: 'pose', px: 2 } };
+
+  it('loads reveal hurry, reveal pacing, HUD timing and the interact cooldown from tuning', () => {
+    const { tuning } = buildContent(validRaw());
+    expect(tuning.shoot.hurryScale).toBe(4);
+    expect(tuning.shoot.leaveGraceMs).toBe(400);
+    expect(tuning.reveal.popHoldMs).toBe(450);
+    expect(tuning.reveal.starStaggerMs).toBe(280);
+    expect(tuning.hud.moneyCountMs).toBe(600);
+    expect(tuning.hud.toastMs).toBeGreaterThan(0);
+    expect(tuning.interact.cooldownMs).toBe(150);
+  });
+
+  it('rejects a hurry scale below 1 (it would slow the reveal down)', () => {
+    const raw = validRaw();
+    (raw.tuning as Loose).shoot.hurryScale = 0.5;
+    expect(errorsOf(raw).join('\n')).toContain('hurryScale');
+  });
+
+  it('rejects tuning missing the reveal group', () => {
+    const raw = validRaw();
+    delete (raw.tuning as Loose).reveal;
+    expect(errorsOf(raw).join('\n')).toContain('tuning.json');
+  });
+
+  it('has the review labels, quote, album counter and sound toasts in ui', () => {
+    const { ui } = buildContent(validRaw());
+    expect(ui.shoot.framing).toBeTruthy();
+    expect(ui.shoot.timing).toBeTruthy();
+    expect(ui.shoot.quote).toContain('{text}');
+    expect(ui.album.counter).toContain('{page}');
+    expect(ui.album.closeHint).toBeTruthy();
+    expect(ui.sound.on).toBeTruthy();
+    expect(ui.sound.off).toBeTruthy();
+  });
+
+  it('rejects the retired ui.shoot.bestShot key', () => {
+    const raw = validRaw();
+    (raw.ui as Loose).shoot.bestShot = 'BEST SHOT';
+    expect(errorsOf(raw).join('\n')).toContain('bestShot');
+  });
+
+  it('rejects an album counter without {page} and {total}, and a quote without {text}', () => {
+    const raw = validRaw();
+    (raw.ui as Loose).album.counter = '{page}';
+    (raw.ui as Loose).shoot.quote = 'quote';
+    const text = errorsOf(raw).join('\n');
+    expect(text).toContain('{total}');
+    expect(text).toContain('{text}');
+  });
+
+  it('accepts a shoot without a prop and with one; rejects a bad prop colour', () => {
+    expect(buildContent(validRaw()).shoots.get('s')?.subject.prop).toBeUndefined();
+    const ok = validRaw();
+    shoot(ok).subject.prop = prop;
+    expect(buildContent(ok).shoots.get('s')?.subject.prop?.w).toBe(90);
+    const bad = validRaw();
+    shoot(bad).subject.prop = { ...prop, color: 'bread' };
+    expect(errorsOf(bad).join('\n')).toContain('prop');
+  });
+
+  it('accepts pose-named animations like "hair_flip-down" so shoot pose art drops in by data', () => {
+    const raw = validRaw();
+    sprite(raw).animations['hair_flip-down'] = { frames: [3], fps: 6 };
+    expect(buildContent(raw).sprites.get('hero')?.animations['hair_flip-down']?.fps).toBe(6);
+  });
+
+  it('accepts an optional sprite feetY inside the frame and rejects one below it', () => {
+    const ok = validRaw();
+    sprite(ok).feetY = 60;
+    expect(buildContent(ok).sprites.get('hero')?.feetY).toBe(60);
+    const bad = validRaw();
+    sprite(bad).feetY = 65;
+    expect(errorsOf(bad).join('\n')).toContain('feetY');
   });
 });

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getSfx } from '../audio/sfx';
+import { getSfx, MUTE_CODE } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { confirmAdult, isAdultConfirmed } from '../game/ageFlag';
 import { getSession } from '../game/session';
@@ -44,13 +44,17 @@ export class TitleScene extends Phaser.Scene {
 
     this.input.keyboard!.addCapture('SPACE,UP,DOWN');
     this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'UP', 'DOWN', 'W', 'S']);
-    this.input.keyboard!.once('keydown', () => {
+    const keyboard = this.input.keyboard!;
+    const onAnyKey = (e: KeyboardEvent): void => {
+      if (e.code === MUTE_CODE) return; // M only toggles sound (handled globally), it doesn't start the game
+      keyboard.off('keydown', onAnyKey);
       void getSfx().unlock();
       getSfx().play('confirm');
       this.presses.clear();
       if (isAdultConfirmed()) this.startGame();
       else this.showGate();
-    });
+    };
+    keyboard.on('keydown', onAnyKey);
   }
 
   override update(): void {

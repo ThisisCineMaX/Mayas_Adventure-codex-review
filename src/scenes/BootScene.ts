@@ -5,6 +5,7 @@ import { ContentError, loadContent, type ContentDb } from '../content/registry';
 import { findReferenceErrors } from '../content/validate';
 import { initSfx } from '../audio/sfx';
 import { registerAnimations } from '../entities/animations';
+import { GameEvents, type SoundToggled } from '../game/events';
 import { initSession } from '../game/session';
 
 /** Shown only when ui.json itself failed to load, so the header can't come from data. */
@@ -57,7 +58,9 @@ export class BootScene extends Phaser.Scene {
     }
     for (const sprite of this.db.sprites.values()) registerAnimations(this, sprite);
     initSession(this.db);
-    initSfx(this.db);
+    const game = this.game;
+    initSfx(this.db, (muted) => game.events.emit(GameEvents.SoundToggled, { muted } satisfies SoundToggled));
+    this.scene.launch('Toast');
     this.scene.start('Title');
   }
 

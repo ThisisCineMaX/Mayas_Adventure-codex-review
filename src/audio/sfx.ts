@@ -113,14 +113,32 @@ export class Sfx {
   }
 }
 
+/** The global mute key (KeyboardEvent.code). */
+export const MUTE_CODE = 'KeyM';
+
+/** A keydown handler: M toggles mute (held-key repeats ignored) and reports the new muted state. */
+export function muteKeyHandler(sfx: Sfx, onToggle: (muted: boolean) => void): (e: Pick<KeyboardEvent, 'code' | 'repeat'>) => void {
+  return (e) => {
+    if (e.code !== MUTE_CODE || e.repeat) return;
+    sfx.toggleMute();
+    onToggle(sfx.muted);
+  };
+}
+
 let instance: Sfx | null = null;
+let initialized = false;
 let removeUnlock: (() => void) | null = null;
 
-/** Creates the singleton and arms a one-time unlock on the first key press. */
-export function initSfx(db: ContentDb): Sfx {
-  if (instance && removeUnlock) return instance;
+/**
+ * Creates the singleton once: arms the unlock on the first key press and makes M mute anywhere in the game.
+ * `onMuteToggled` is told the new state after each M press (the game shows a toast).
+ */
+export function initSfx(db: ContentDb, onMuteToggled: (muted: boolean) => void = () => {}): Sfx {
+  if (initialized && instance) return instance;
+  initialized = true;
   const sfx = new Sfx(db.sfx, () => new AudioContext());
   instance = sfx;
+  window.addEventListener('keydown', muteKeyHandler(sfx, onMuteToggled));
   // Keep trying on every key press until the context is really running (a Shift/Esc press may not count as a gesture).
   const onKey = (): void => {
     void sfx.unlock().then((running) => {

@@ -3,7 +3,8 @@
     "walkSpeed": 90
   },
   "interact": {
-    "range": 28
+    "range": 28,
+    "cooldownMs": 150
   },
   "dialogue": {
     "charsPerSecond": 45
@@ -12,6 +13,25 @@
     "flashMs": 120,
     "reviewHoldMs": 900,
     "developMs": 2600,
-    "shakeCut": 0.15
+    "shakeCut": 0.15,
+    "hurryScale": 4,
+    "leaveGraceMs": 400
+  },
+  "reveal": {
+    "slideMs": 560,
+    "popHoldMs": 450,
+    "restMs": 420,
+    "starsBeforeMs": 260,
+    "starStaggerMs": 280,
+    "portraitSlideMs": 320,
+    "payBeforeMs": 260,
+    "payCountMs": 900,
+    "hintBeforeMs": 350,
+    "hintBlinkMs": 520
+  },
+  "hud": {
+    "moneyCountMs": 600,
+    "moneyBumpMs": 260,
+    "toastMs": 1100
   }
 }

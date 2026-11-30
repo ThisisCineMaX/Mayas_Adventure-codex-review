@@ -11,6 +11,8 @@ const Unit = z.number().min(0).max(1);
 /** Dialogue text-blip pitch in Hz. */
 const Blip = z.number().min(80).max(1200);
 const Point = z.strictObject({ x: z.number(), y: z.number() });
+const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'colours are #RRGGBB');
+const Ms = z.number().min(0);
 
 export const ConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('flag'), flag: Id }),
@@ -118,6 +120,20 @@ export const ShootSchema = z.strictObject({
     focus: Point,
     path: z.array(Point).min(1),
     speed: z.number().min(0),
+    /** Optional placeholder prop drawn over the subject (the baguette). Absent = no prop. */
+    prop: z
+      .strictObject({
+        color: Hex,
+        stroke: Hex,
+        w: z.number().positive(),
+        h: z.number().positive(),
+        /** Height of the prop's centre inside the hit box, 0 = top, 1 = feet. */
+        yFrac: z.number().min(0).max(1),
+        angle: z.number(),
+        /** While the pose `state` plays, the prop shifts `px` right and up. */
+        fidget: z.strictObject({ state: Id, px: z.number() }).optional(),
+      })
+      .optional(),
   }),
   poses: z.array(PoseSchema).min(1),
   viewfinder: z.strictObject({
@@ -145,22 +161,26 @@ export const ShootSchema = z.strictObject({
 });
 export type Shoot = z.infer<typeof ShootSchema>;
 
-export const SpriteSchema = z.strictObject({
-  id: Id,
-  texture: Id,
-  frameWidth: z.number().int().positive(),
-  frameHeight: z.number().int().positive(),
-  body: z.strictObject({
-    w: z.number().positive(),
-    h: z.number().positive(),
-    offsetX: z.number(),
-    offsetY: z.number(),
-  }),
-  animations: z.record(
-    z.string().regex(/^[a-z]+-(down|up|left|right)$/, 'animation names are <action>-<down|up|left|right>'),
-    z.strictObject({ frames: z.array(z.number().int().min(0)).min(1), fps: z.number().positive() }),
-  ),
-});
+export const SpriteSchema = z
+  .strictObject({
+    id: Id,
+    texture: Id,
+    frameWidth: z.number().int().positive(),
+    frameHeight: z.number().int().positive(),
+    /** Pixel row of the soles, from the frame top. Default frameHeight - 2. */
+    feetY: z.number().int().min(0).optional(),
+    body: z.strictObject({
+      w: z.number().positive(),
+      h: z.number().positive(),
+      offsetX: z.number(),
+      offsetY: z.number(),
+    }),
+    animations: z.record(
+      z.string().regex(/^[a-z0-9_]+-(down|up|left|right)$/, 'animation names are <action>-<down|up|left|right>'),
+      z.strictObject({ frames: z.array(z.number().int().min(0)).min(1), fps: z.number().positive() }),
+    ),
+  })
+  .refine((s) => s.feetY === undefined || s.feetY <= s.frameHeight, { message: 'feetY must be inside the frame', path: ['feetY'] });
 export type Sprite = z.infer<typeof SpriteSchema>;
 
 export const CutsceneSchema = z.strictObject({
@@ -195,7 +215,11 @@ export type Assets = z.infer<typeof AssetsSchema>;
 
 export const TuningSchema = z.strictObject({
   player: z.strictObject({ walkSpeed: z.number().positive() }),
-  interact: z.strictObject({ range: z.number().positive() }),
+  interact: z.strictObject({
+    range: z.number().positive(),
+    /** After a dialogue closes or Town wakes, interact is ignored this long so one press can't reopen it. */
+    cooldownMs: Ms,
+  }),
   dialogue: z.strictObject({ charsPerSecond: z.number().positive() }),
   shoot: z.strictObject({
     flashMs: z.number().min(0),
@@ -204,7 +228,26 @@ export const TuningSchema = z.strictObject({
     developMs: z.number().positive(),
     /** Share of the remaining develop time each shake cuts (0-1). */
     shakeCut: z.number().min(0).max(1),
+    /** Space/Esc while the reveal presents speeds its clock and tweens up by this factor. */
+    hurryScale: z.number().min(1),
+    /** Once the reveal is done, presses are ignored this long so mashing can't leave before the pay is read. */
+    leaveGraceMs: Ms,
   }),
+  /** Pacing of the developing-polaroid reveal, in ms. */
+  reveal: z.strictObject({
+    slideMs: Ms,
+    popHoldMs: Ms,
+    restMs: Ms,
+    starsBeforeMs: Ms,
+    starStaggerMs: Ms,
+    portraitSlideMs: Ms,
+    payBeforeMs: Ms,
+    payCountMs: Ms,
+    hintBeforeMs: Ms,
+    hintBlinkMs: z.number().positive(),
+  }),
+  /** Town HUD and overlay feel, in ms. */
+  hud: z.strictObject({ moneyCountMs: Ms, moneyBumpMs: Ms, toastMs: z.number().positive() }),
 });
 export type Tuning = z.infer<typeof TuningSchema>;
 
@@ -228,14 +271,22 @@ export const SfxSchema = z.record(Id, SfxDefSchema).superRefine((defs, ctx) => {
 });
 export type Sfx = z.infer<typeof SfxSchema>;
 
-const AmountText = Text.refine((s) => s.includes('{amount}'), { message: 'must contain {amount}' });
+/** A UI template that must contain every listed `{placeholder}`. */
+const Template = (...keys: string[]) =>
+  Text.superRefine((s, ctx) => {
+    for (const k of keys) if (!s.includes(`{${k}}`)) ctx.addIssue({ code: 'custom', message: `must contain {${k}}` });
+  });
+const AmountText = Template('amount');
 
 export const UiSchema = z.strictObject({
   title: z.strictObject({ name: Text, tagline: Text, pressKey: Text }),
   ageGate: z.strictObject({ question: Text, details: Text, yes: Text, no: Text, refused: Text }),
   shoot: z.strictObject({
     controls: Text,
-    bestShot: Text,
+    framing: Text,
+    timing: Text,
+    /** Wraps a review in quote marks: must contain {text}. */
+    quote: Template('text'),
     backToTown: Text,
     shakeIt: Text,
     developing: Text,
@@ -243,7 +294,8 @@ export const UiSchema = z.strictObject({
     unpaid: Text,
   }),
   town: z.strictObject({ money: AmountText, albumHint: Text }),
-  album: z.strictObject({ title: Text, locked: Text, empty: Text, close: Text }),
+  album: z.strictObject({ title: Text, locked: Text, empty: Text, closeHint: Text, counter: Template('page', 'total') }),
+  sound: z.strictObject({ on: Text, off: Text }),
   errors: z.strictObject({ header: Text }),
 });
 export type Ui = z.infer<typeof UiSchema>;

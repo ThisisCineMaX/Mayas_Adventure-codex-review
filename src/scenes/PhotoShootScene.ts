@@ -3,7 +3,7 @@ import { getSfx } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Shoot } from '../content/schema';
 import { GameEvents, type ShootFinished } from '../game/events';
-import { speakerInfo } from '../content/registry';
+import { feetOriginY, speakerInfo } from '../content/registry';
 import { getSession } from '../game/session';
 import type { MoveInput } from '../systems/movement';
 import { createRng } from '../systems/rng';
@@ -22,7 +22,7 @@ type Phase = 'live' | 'review' | 'reveal';
 type HeldKeys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
 
 const BOUNDS: Rect = { x: 0, y: 0, w: GAME_WIDTH, h: GAME_HEIGHT };
-const FEET_ROW = 62 / 64; // placeholder frames put the shoes' soles 2 px above the frame bottom
+const PROP_STROKE = 2;
 
 /** The photo shoot: frame the subject with the viewfinder and snap at the right moment. 3 shots, best one counts. */
 export class PhotoShootScene extends Phaser.Scene {
@@ -38,7 +38,9 @@ export class PhotoShootScene extends Phaser.Scene {
   private reveal: PhotoReveal | null = null;
 
   private subject!: Phaser.GameObjects.Sprite;
-  private baguette!: Phaser.GameObjects.Rectangle;
+  private spriteId = '';
+  /** The shoot's optional placeholder prop (subject.prop), e.g. the baguette. */
+  private prop: Phaser.GameObjects.Rectangle | null = null;
   private cue!: Phaser.GameObjects.Text;
   private viewfinder!: Viewfinder;
   private shotsHud!: Phaser.GameObjects.Text;
@@ -74,16 +76,22 @@ export class PhotoShootScene extends Phaser.Scene {
     const sprite = db.sprites.get(subject.sprite);
     if (!sprite) throw new Error(`unknown sprite "${subject.sprite}"`);
 
+    // A reveal hurries the clock and tweens; a new shoot always starts at normal speed.
+    this.time.timeScale = 1;
+    this.tweens.timeScale = 1;
     this.add.image(0, 0, this.shoot.background).setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
-    this.subject = this.add.sprite(0, 0, sprite.texture, 0).setOrigin(0.5, FEET_ROW).setScale(subject.scale).setDepth(100);
+    this.spriteId = sprite.id;
+    this.subject = this.add.sprite(0, 0, sprite.texture, 0).setOrigin(0.5, feetOriginY(sprite)).setScale(subject.scale).setDepth(100);
     if (npc?.tint) this.subject.setTint(parseInt(npc.tint.slice(1), 16));
     this.subject.play(`${sprite.id}:idle-down`);
-    // Placeholder prop until shoot art exists: the load-bearing baguette.
-    this.baguette = this.add
-      .rectangle(0, 0, subject.box.w + 18, 14, 0xd9a25b)
-      .setStrokeStyle(2, 0x8b5e3c)
-      .setDepth(101)
-      .setAngle(-8);
+    const color = (hex: string) => parseInt(hex.slice(1), 16);
+    this.prop = subject.prop
+      ? this.add
+          .rectangle(0, 0, subject.prop.w, subject.prop.h, color(subject.prop.color))
+          .setStrokeStyle(PROP_STROKE, color(subject.prop.stroke))
+          .setDepth(101)
+          .setAngle(subject.prop.angle)
+      : null;
     this.cue = this.add
       .text(0, 0, '', {
         fontFamily: 'monospace',
@@ -127,9 +135,9 @@ export class PhotoShootScene extends Phaser.Scene {
     if (import.meta.env.DEV && this.presses.consume('F2')) this.toggleDebug();
 
     if (this.phase === 'reveal') {
-      const space = this.presses.consume('SPACE');
+      const presses = { space: this.presses.consume('SPACE'), esc: this.presses.consume('ESC') };
       this.presses.clear();
-      if (this.reveal?.update(delta, space)) this.leave();
+      if (this.reveal?.update(delta, presses)) this.leave();
       return;
     }
     if (this.phase === 'review') {
@@ -174,12 +182,16 @@ export class PhotoShootScene extends Phaser.Scene {
     this.subject.setPosition(Math.round(feet.x), Math.round(feet.y));
     const { box } = this.subjectGeometry();
     const pose = this.timeline.current;
-    const fidget = pose.state === 'fidget' ? 2 : 0;
-    this.baguette.setPosition(box.x + box.w / 2 + fidget, box.y + box.h * 0.56 - fidget);
+    const prop = this.shoot.subject.prop;
+    if (this.prop && prop) {
+      const nudge = prop.fidget?.state === pose.state ? prop.fidget.px : 0;
+      this.prop.setPosition(box.x + box.w / 2 + nudge, box.y + box.h * prop.yFrac - nudge);
+    }
     this.cue.setPosition(box.x + box.w / 2, Math.max(26, box.y - 6)); // never above the screen edge
     const poseKey = `${pose.state}/${pose.phase}`;
     if (poseKey !== this.lastPoseState) {
       this.lastPoseState = poseKey;
+      this.playPoseAnimation(pose.state, pose.phase === 'windup');
       this.cue
         .setText(pose.cue)
         .setFontSize(pose.phase === 'windup' ? '14px' : '18px')
@@ -187,6 +199,13 @@ export class PhotoShootScene extends Phaser.Scene {
         .setScale(1.35);
       this.tweens.add({ targets: this.cue, scale: 1, duration: 120, ease: 'Back.Out' });
     }
+  }
+
+  /** Plays `<sprite>:<pose state>-down` when the sprite has it (art drops in by data alone), else idle. */
+  private playPoseAnimation(state: string, windup: boolean): void {
+    const poseAnim = `${this.spriteId}:${state}-down`;
+    const key = !windup && this.anims.exists(poseAnim) ? poseAnim : `${this.spriteId}:idle-down`;
+    this.subject.play(key, true);
   }
 
   private takeShot(): void {
@@ -214,6 +233,7 @@ export class PhotoShootScene extends Phaser.Scene {
     for (let i = 0; i < result.stars; i++) {
       this.time.delayedCall(i * STAR_STAGGER_MS, () => getSfx().play('star', { freqScale: 1 + i * 0.25 }));
     }
+    const { ui } = getSession().db;
     const bar = (y: number, label: string, value: number) => {
       const x = cx - 60;
       this.reviewObjects.push(
@@ -222,8 +242,8 @@ export class PhotoShootScene extends Phaser.Scene {
         this.add.rectangle(x, y, 120 * value, 6, 0xffe066).setOrigin(0, 0.5).setDepth(801),
       );
     };
-    bar(top + 26, 'FRAMING', result.framing);
-    bar(top + 38, 'TIMING', result.timing);
+    bar(top + 26, ui.shoot.framing, result.framing);
+    bar(top + 38, ui.shoot.timing, result.timing);
   }
 
   private endReview(): void {
@@ -243,13 +263,14 @@ export class PhotoShootScene extends Phaser.Scene {
     this.phase = 'reveal';
     this.presses.clear();
     // She is in the photo now: clear the set so the reveal plays over the empty pier.
-    for (const o of [this.subject, this.baguette, this.cue, this.shotsHud, this.controlsHint]) o.setVisible(false);
+    for (const o of [this.subject, this.prop, this.cue, this.shotsHud, this.controlsHint]) o?.setVisible(false);
     this.viewfinder.setVisible(false);
     const { db, state } = getSession();
     const settlement = settleShoot(state, db, this.shoot.id, { stars: best.stars, total: best.total });
     this.reveal = new PhotoReveal(this, {
       ui: db.ui,
       shootTuning: db.tuning.shoot,
+      pacing: db.tuning.reveal,
       charsPerSecond: db.tuning.dialogue.charsPerSecond,
       settlement,
       reviewer: speakerInfo(db, this.shoot.reviewer),

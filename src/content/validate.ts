@@ -1,6 +1,10 @@
 import type { ContentDb } from './registry';
 import type { Condition, Effect } from './schema';
 
+/** Content the scenes start by id, so a typo or a deleted file fails at boot instead of mid-game. */
+const REQUIRED_CUTSCENES = ['intro'];
+const REQUIRED_IMAGES = ['bg_pier_placeholder'];
+
 /**
  * Cross-file checks the schemas can't do on their own: every id one file names must exist.
  * Returns one readable message per broken reference ([] when everything resolves).
@@ -97,6 +101,10 @@ export function findReferenceErrors(db: ContentDb): string[] {
     for (const image of Object.values(shoot.reveal)) {
       if (!(image in db.assets.images)) errors.push(`${where}: reveal "${image}" is not in assets.images`);
     }
+    const fidget = shoot.subject.prop?.fidget;
+    if (fidget && !shoot.poses.some((p) => p.state === fidget.state)) {
+      errors.push(`${where}: prop fidget state "${fidget.state}" is not one of its poses`);
+    }
   }
 
   for (const cutscene of db.cutscenes.values()) {
@@ -119,6 +127,17 @@ export function findReferenceErrors(db: ContentDb): string[] {
 
   for (const required of ['maya', 'glorp']) {
     if (!(required in db.speakers)) errors.push(`speakers.json: missing built-in speaker "${required}"`);
+  }
+  // Ids the code starts by name (TitleScene).
+  for (const required of REQUIRED_CUTSCENES) {
+    if (!db.cutscenes.has(required)) {
+      errors.push(`cutscenes/${required}.json: missing cutscene "${required}" (the title screen starts it for new players)`);
+    }
+  }
+  for (const required of REQUIRED_IMAGES) {
+    if (!(required in db.assets.images)) {
+      errors.push(`assets.json: images is missing "${required}" (the title screen background)`);
+    }
   }
   for (const [id, speaker] of Object.entries(db.speakers)) {
     if (speaker.portrait !== undefined && !(speaker.portrait in db.assets.images)) {

@@ -14,6 +14,7 @@ import { latchKeys, type PressLatch } from '../ui/pressLatch';
 import { ActionSpot } from './town/ActionSpot';
 import { buildPlaceMap, fadeCamera, fitCamera } from './town/placeMap';
 import { sleepToast } from './town/townText';
+import { openBag } from './town/openBag';
 
 const OPPOSITE: Record<Direction, Direction> = { down: 'up', up: 'down', left: 'right', right: 'left' };
 
@@ -85,8 +86,8 @@ export class TownScene extends Phaser.Scene {
     if (fadeMs > 0) this.cameras.main.fadeIn(fadeMs);
     // Re-entry guard: exits stay off while arriving, so a mashed key or a held direction can't bounce her back.
     this.exitsReadyAt = this.time.now + fadeMs;
-    this.input.keyboard!.addCapture('SPACE,E,C,TAB');
-    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'TAB']);
+    this.input.keyboard!.addCapture('SPACE,E,C,TAB,I');
+    this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'TAB', 'I']);
     this.listen();
   }
 
@@ -95,9 +96,11 @@ export class TownScene extends Phaser.Scene {
     const pressed = this.presses.consumeAny('SPACE', 'E');
     const camera = this.presses.consume('C');
     const album = this.presses.consume('TAB');
+    const bag = this.presses.consume('I');
     const free = !this.talking && !this.busy;
     if (camera && free) this.player.toggleCamera();
     if (album && free) return this.openAlbum();
+    if (bag && free) return this.openBag();
     if (free && time >= this.exitsReadyAt) {
       const exit = exitAt(this.exits, this.player.x, this.player.y);
       if (exit) return this.walkOut(exit);
@@ -113,13 +116,16 @@ export class TownScene extends Phaser.Scene {
     const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
     const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
     const onAlbumClosed = () => this.onShootFinished();
+    const onBagClosed = () => this.onShootFinished();
     this.game.events.on(GameEvents.DialogueClosed, onClosed);
     this.game.events.on(GameEvents.ShootFinished, onShootFinished);
     this.game.events.on(GameEvents.AlbumClosed, onAlbumClosed);
+    this.game.events.on(GameEvents.BagClosed, onBagClosed);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(GameEvents.DialogueClosed, onClosed);
       this.game.events.off(GameEvents.ShootFinished, onShootFinished);
       this.game.events.off(GameEvents.AlbumClosed, onAlbumClosed);
+      this.game.events.off(GameEvents.BagClosed, onBagClosed);
     });
   }
 
@@ -205,6 +211,13 @@ export class TownScene extends Phaser.Scene {
     this.scene.sleep('UI');
     this.scene.pause();
     this.scene.launch('Album');
+  }
+
+  /** I while walking freely: the bag, with the NPC Maya faces (if any) as the gift target. */
+  private openBag(): void {
+    const target = this.interactTarget();
+    this.player.setFrozen(true);
+    openBag(this, target?.kind === 'npc' ? target.id : null);
   }
 
   /** Back from a shoot or the album: wake everything and swallow stray presses. */

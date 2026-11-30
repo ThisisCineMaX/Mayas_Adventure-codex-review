@@ -15,6 +15,8 @@ export type DialogueBoxOptions = {
   /** Image key of the speaker's portrait, or null for none. */
   portraitFor?: (speakerId: string) => string | null;
   /** Called instead of emitting GameEvents.DialogueClosed (cutscenes use this). */
+  /** Text appended to the speaker's name in the name plate (e.g. hearts), or '' for none. */
+  nameSuffix?: (speakerId: string) => string;
   onClose?: (payload: DialogueClosed) => void;
 };
 
@@ -104,7 +106,7 @@ export class DialogueBox {
     this.shownChars = 0;
     this.selected = 0;
     this.blipped = 0;
-    this.name.setText(view.speaker);
+    this.name.setText(view.speaker + (this.options.nameSuffix?.(view.speakerId) ?? ''));
     this.applyPortrait(view.speakerId);
     this.body.setText('');
     this.clearChoices();

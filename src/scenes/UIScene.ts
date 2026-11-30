@@ -4,6 +4,7 @@ import { speakerInfo } from '../content/registry';
 import { fillText } from '../content/text';
 import { GameEvents, type DialogueOpen } from '../game/events';
 import { getSession } from '../game/session';
+import { heartsOf } from '../systems/hearts';
 import { DialogueRunner } from '../systems/dialogue';
 import { DialogueBox } from '../ui/DialogueBox';
 import { getSfx } from '../audio/sfx';
@@ -51,6 +52,11 @@ export class UIScene extends Phaser.Scene {
       .setOrigin(1, 0);
     this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip, {
       portraitFor: (id) => speakerInfo(db, id).portrait,
+      nameSuffix: (id) => {
+        if (!db.npcs.has(id)) return '';
+        const hearts = heartsOf(state, db, id);
+        return ' ' + '♥'.repeat(hearts) + '♡'.repeat(db.tuning.hearts.max - hearts);
+      },
     });
     const onOpen = ({ npcId }: DialogueOpen) => {
       const npc = db.npcs.get(npcId);

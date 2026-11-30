@@ -49,6 +49,22 @@
     "closeHint": "Esc: Close",
     "counter": "◀  {page} / {total}  ▶"
   },
+  "bag": {
+    "title": "Maya's Bag",
+    "empty": "Empty. Just lint and poor decisions.",
+    "giveHint": "Space: give to {name}",
+    "closeHint": "Esc / I: close",
+    "keyItem": "Key item"
+  },
+  "gift": {
+    "loved": "{name} clutches the {item} and stares at Maya for far too long. Hearts everywhere.",
+    "liked": "{name} likes the {item}. A little blush, a lot of interest.",
+    "neutral": "{name} accepts the {item} with a shrug. Free is free.",
+    "hated": "{name} holds the {item} at arm's length. \"Is this a threat?\"",
+    "already": "{name} already got a gift today. Greed is unbecoming.",
+    "key": "The {item} is not a gift. Maya needs that.",
+    "none": "Maya pats her pockets. Nothing there."
+  },
   "sound": {
     "on": "Sound on",
     "off": "Sound off"

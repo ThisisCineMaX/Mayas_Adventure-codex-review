@@ -303,6 +303,16 @@ export const UiSchema = z.strictObject({
     rentOwed: AmountText,
   }),
   album: z.strictObject({ title: Text, locked: Text, empty: Text, closeHint: Text, counter: Template('page', 'total') }),
+  bag: z.strictObject({ title: Text, empty: Text, giveHint: Text, closeHint: Text, keyItem: Text }),
+  gift: z.strictObject({
+    loved: Template('name', 'item'),
+    liked: Template('name', 'item'),
+    neutral: Template('name', 'item'),
+    hated: Template('name', 'item'),
+    already: Template('name'),
+    key: Template('item'),
+    none: Text,
+  }),
   sound: z.strictObject({ on: Text, off: Text }),
   errors: z.strictObject({ header: Text }),
 });

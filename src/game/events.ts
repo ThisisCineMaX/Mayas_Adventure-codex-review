@@ -4,6 +4,7 @@ export const GameEvents = {
   DialogueClosed: 'dialogue:closed',
   ShootFinished: 'shoot:finished',
   AlbumClosed: 'album:closed',
+  BagClosed: 'bag:closed',
   /** M was pressed anywhere: the sound was muted or unmuted. */
   SoundToggled: 'sound:toggled',
   /** A short notice for the always-on Toast overlay (slept, rent, broken save). */

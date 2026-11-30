@@ -37,7 +37,7 @@ content/  ←  data/      Zod schemas, loading, cross-checks  ←  JSON content 
 3. **Scenes are glue.** A scene reads input, asks a system what happens, and draws the result. If you are writing an `if` about game rules inside a scene, it belongs in a system.
 4. **One state object.** `GameState` (`src/systems/state.ts`) holds everything that would go in a save file: flags, quest progress, best shoot results. It is plain JSON-serializable data. Scenes get it from `src/game/session.ts`; systems get it as an argument.
 
-**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content, show errors on screen) → `Town` (top-down map) ↔ `PhotoShoot`, with `UI` running on top of `Town` for dialogue. Later: Title/age gate, Interior, Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts`.
+**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content and the map, show errors on screen) → `Title` (title screen; the 18+ gate is remembered in localStorage `maya.adult` via `src/game/ageFlag.ts`) → `Cutscene` (`intro`, until the `intro_done` flag is set) → `Town` (top-down map) with `UI` on top (dialogue box, money HUD, album hint). From Town: `PhotoShoot` (Town and UI sleep; it ends in the developing-polaroid reveal) and `Album` (Tab while walking; Town pauses). Later: Interior, Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts` (`DialogueOpen`, `DialogueClosed`, `ShootFinished`, `AlbumClosed`).
 
 ## Folder structure
 
@@ -66,12 +66,12 @@ src/
     cutscenes/<id>.json
     sprites/<id>.json
   content/              schema.ts (Zod), registry.ts (load + look up by id), validate.ts (cross-references)
-  systems/              Pure rules + their *.test.ts files next to them
-  game/                 session.ts (the live GameState), events.ts (typed event names)
+  systems/              Pure rules + their *.test.ts files next to them (shoot/: scoring, poses + wind-ups, settle; album.ts; dialogue, quests, effects)
+  game/                 session.ts (the live GameState), events.ts (typed event names), ageFlag.ts (18+ flag)
   scenes/               One file per Phaser scene
   entities/             Player, Npc: sprite + physics body + animation
   audio/                Sfx: Web Audio synthesis from sfx.json (browser glue, no game rules)
-  ui/                   DialogueBox, Viewfinder, StarRating, and other widgets
+  ui/                   DialogueBox (portraits, blips), Viewfinder, StarRating, Polaroid, PhotoReveal, PressLatch (key presses: always use it, never Phaser JustDown)
 docs/                   Design docs, reference art, plans
 ```
 
@@ -116,7 +116,7 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
 }
 ```
 
-`portrait` (optional) is an image key from `assets.images` shown in dialogue; `blip` (optional, 80–1200 Hz) is the pitch of the text blips. Both fall back to defaults (no portrait, 440 Hz). `role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. Where the NPC stands is set in the map (see Maps), not here; routines replace that in the systems stage.
+`portrait` (optional) is an image key from `assets.images` shown in dialogue; `blip` (optional, 80–1200 Hz) is the pitch of the text blips. Both fall back to defaults (no portrait, 440 Hz). `album` (optional, `{ "order": int, "teaser": string }`) puts the NPC in the album: pages are sorted by `order`; a locked page shows the teaser, a filled page the best photo over every shoot whose `npc` is this NPC (`src/systems/album.ts`). Targets can be album-only (no map placement yet), like `ilse` and `dana`. `role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. Where the NPC stands is set in the map (see Maps), not here; routines replace that in the systems stage.
 
 ### Dialogue: `src/data/dialogue/<id>.json`
 
@@ -262,7 +262,7 @@ Strict object of strings: `title`, `ageGate`, `shoot`, `town`, `album`, `errors`
 
 ### Money
 
-`GameState.money` starts at 0, changes through shoot pay and `addMoney`, and is never negative.
+`GameState.money` starts at 0, changes through shoot pay and `addMoney`, and is never negative. A shoot pays only the improvement over the previous best (`pay[newStars] - pay[oldStars]`), settled once when the reveal starts (`src/systems/shoot/settle.ts`), so retakes can't farm money.
 
 ### Sprite layout: `src/data/sprites/<id>.json`
 
@@ -304,11 +304,11 @@ Spritesheet frame sizes come from the sprite layout file that names the texture.
   "player": { "walkSpeed": 90 },
   "interact": { "range": 28 },
   "dialogue": { "charsPerSecond": 45 },
-  "shoot": { "flashMs": 120, "reviewHoldMs": 900 }
+  "shoot": { "flashMs": 120, "reviewHoldMs": 900, "developMs": 2600, "shakeCut": 0.15 }
 }
 ```
 
-Speeds are px/s, times are ms, `range` is px between feet. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
+Speeds are px/s, times are ms, `range` is px between feet. `developMs` is how long the reveal polaroid takes to develop untouched; each Space shake cuts `shakeCut` (a share) of the remaining time. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
 
 ### Maps (Tiled)
 

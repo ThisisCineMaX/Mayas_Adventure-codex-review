@@ -139,6 +139,7 @@ export function validRaw(): RawContent {
         { wave: 'square', freq: [440, 220], durationMs: 100, volume: 0.2 },
       ]),
     ),
+    world: { start: { place: 'old_harbor', spawn: 'player', money: 25 } },
     ui: {
       title: { name: 'Title', tagline: 'Tag.', pressKey: 'Press Space' },
       ageGate: { question: 'Adult?', details: 'Details.', yes: 'Yes', no: 'No', refused: 'Go away.' },

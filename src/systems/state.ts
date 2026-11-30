@@ -1,6 +1,8 @@
-import type { Effect } from '../content/schema';
+import type { Effect, World } from '../content/schema';
 
 export type Stars = 0 | 1 | 2 | 3;
+
+export type Hearts = { points: number; giftDay: number; chatDay: number };
 
 /** Everything a save file holds. Plain JSON-serializable data; systems mutate it in place. */
 export type GameState = {
@@ -8,10 +10,33 @@ export type GameState = {
   quests: Record<string, { step: number; done: boolean }>;
   shoots: Record<string, { bestStars: Stars; bestScore: number }>;
   money: number;
+  items: Record<string, number>;
+  hearts: Record<string, Hearts>;
+  day: number;
+  rentOwed: number;
+  place: string;
+  position: { x: number; y: number } | null;
+  contracts: Record<string, 'claimed'>;
+  /** Hints already bought, keyed "<quest>:<step>". */
+  nudges: Record<string, true>;
 };
 
-export function createState(): GameState {
-  return { flags: {}, quests: {}, shoots: {}, money: 0 };
+/** A fresh game. Without a world (tests) the place is empty and money is 0. */
+export function createState(world?: World): GameState {
+  return {
+    flags: {},
+    quests: {},
+    shoots: {},
+    money: world?.start.money ?? 0,
+    items: {},
+    hearts: {},
+    day: 1,
+    rentOwed: 0,
+    place: world?.start.place ?? '',
+    position: null,
+    contracts: {},
+    nudges: {},
+  };
 }
 
 /** Applies one effect's state change. Requests like startShoot change no state and are ignored here. */

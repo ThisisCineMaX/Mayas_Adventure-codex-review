@@ -1,0 +1,11 @@
+import { z } from 'zod';
+
+/** Standalone content schemas added in Phase B. Re-exported from schema.ts. */
+
+const Id = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case');
+
+/** Where and how a new game starts. `spawn` is the name of a spawn point in the start place. */
+export const WorldSchema = z.strictObject({
+  start: z.strictObject({ place: Id, spawn: z.string().min(1), money: z.number().int().min(0) }),
+});
+export type World = z.infer<typeof WorldSchema>;

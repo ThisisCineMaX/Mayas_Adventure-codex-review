@@ -11,6 +11,7 @@ import {
   SpriteSchema,
   TuningSchema,
   UiSchema,
+  WorldSchema,
   type Assets,
   type Cutscene,
   type Dialogue,
@@ -22,6 +23,7 @@ import {
   type Sprite,
   type Tuning,
   type Ui,
+  type World,
 } from './schema';
 
 /** Content files keyed by path relative to src/data/, e.g. "npcs/samantha.json". */
@@ -37,6 +39,7 @@ export type RawContent = {
   ui: unknown;
   speakers: unknown;
   sfx: unknown;
+  world: unknown;
 };
 
 export type ContentDb = {
@@ -51,6 +54,7 @@ export type ContentDb = {
   ui: Ui;
   speakers: Record<string, Speaker>;
   sfx: Sfx;
+  world: World;
 };
 
 export class ContentError extends Error {
@@ -132,8 +136,9 @@ export function buildContent(raw: RawContent): ContentDb {
   const ui = parseOne(UiSchema, 'ui.json', raw.ui, errors);
   const speakers = parseOne(SpeakersSchema, 'speakers.json', raw.speakers, errors);
   const sfx = parseOne(SfxSchema, 'sfx.json', raw.sfx, errors);
-  if (errors.length > 0 || !assets || !tuning || !ui || !speakers || !sfx) throw new ContentError(errors);
-  return { npcs, dialogues, quests, shoots, cutscenes, sprites, assets, tuning, ui, speakers, sfx };
+  const world = parseOne(WorldSchema, 'world.json', raw.world, errors);
+  if (errors.length > 0 || !assets || !tuning || !ui || !speakers || !sfx || !world) throw new ContentError(errors);
+  return { npcs, dialogues, quests, shoots, cutscenes, sprites, assets, tuning, ui, speakers, sfx, world };
 }
 
 /** Re-keys Vite glob results from "../data/npcs/x.json" to "npcs/x.json". */
@@ -157,5 +162,6 @@ export function loadContent(): ContentDb {
     ui: Object.values(import.meta.glob('../data/ui.json', { eager: true, import: 'default' }))[0],
     speakers: Object.values(import.meta.glob('../data/speakers.json', { eager: true, import: 'default' }))[0],
     sfx: Object.values(import.meta.glob('../data/sfx.json', { eager: true, import: 'default' }))[0],
+    world: Object.values(import.meta.glob('../data/world.json', { eager: true, import: 'default' }))[0],
   });
 }

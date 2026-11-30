@@ -299,3 +299,6 @@ export const UiSchema = z.strictObject({
   errors: z.strictObject({ header: Text }),
 });
 export type Ui = z.infer<typeof UiSchema>;
+
+/** Phase B schemas live in worldSchema.ts. */
+export * from './worldSchema';

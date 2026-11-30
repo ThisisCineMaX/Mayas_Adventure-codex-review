@@ -6,8 +6,8 @@ type Session = { db: ContentDb; state: GameState };
 
 let session: Session | null = null;
 
-export function initSession(db: ContentDb): void {
-  session = { db, state: createState() };
+export function initSession(db: ContentDb, state?: GameState): void {
+  session = { db, state: state ?? createState(db.world) };
 }
 
 export function getSession(): Session {

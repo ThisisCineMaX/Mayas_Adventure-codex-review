@@ -1,49 +1,17 @@
 import { z } from 'zod';
 
+import { ConditionSchema, Conditions, Effects, Hex, Id, Text } from './rulesSchema';
+
 /** Zod schemas for every content file in src/data/. Formats are documented in CLAUDE.md. */
 
 export const DIRECTIONS = ['down', 'up', 'left', 'right'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-const Id = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case');
-const Text = z.string().min(1);
 const Unit = z.number().min(0).max(1);
 /** Dialogue text-blip pitch in Hz. */
 const Blip = z.number().min(80).max(1200);
 const Point = z.strictObject({ x: z.number(), y: z.number() });
-const Hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'colours are #RRGGBB');
 const Ms = z.number().min(0);
-
-export const ConditionSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('flag'), flag: Id }),
-  z.strictObject({ type: z.literal('notFlag'), flag: Id }),
-  z.strictObject({ type: z.literal('questActive'), quest: Id }),
-  z.strictObject({ type: z.literal('questAt'), quest: Id, step: Id }),
-  z.strictObject({ type: z.literal('questDone'), quest: Id }),
-  z.strictObject({ type: z.literal('shootStars'), shoot: Id, min: z.number().int().min(0).max(3) }),
-  z.strictObject({ type: z.literal('hasItem'), item: Id, count: z.number().int().min(1).optional() }),
-  z.strictObject({ type: z.literal('hearts'), npc: Id, min: z.number().int().min(0).max(5) }),
-  z.strictObject({ type: z.literal('rentOwed') }),
-]);
-export type Condition = z.infer<typeof ConditionSchema>;
-
-export const EffectSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('setFlag'), flag: Id }),
-  z.strictObject({ type: z.literal('clearFlag'), flag: Id }),
-  z.strictObject({ type: z.literal('startQuest'), quest: Id }),
-  z.strictObject({ type: z.literal('startShoot'), shoot: Id }),
-  z.strictObject({ type: z.literal('openShop'), shop: Id }),
-  z.strictObject({ type: z.literal('addMoney'), amount: z.number().int() }),
-  z.strictObject({ type: z.literal('giveItem'), item: Id, count: z.number().int().min(1).optional() }),
-  z.strictObject({ type: z.literal('takeItem'), item: Id, count: z.number().int().min(1).optional() }),
-  /** Whole hearts (may be negative); the state stores points. */
-  z.strictObject({ type: z.literal('addHearts'), npc: Id, amount: z.number().int() }),
-  z.strictObject({ type: z.literal('payRent') }),
-]);
-export type Effect = z.infer<typeof EffectSchema>;
-
-const Conditions = z.array(ConditionSchema).optional();
-const Effects = z.array(EffectSchema).optional();
 
 export const NpcSchema = z.strictObject({
   id: Id,
@@ -327,4 +295,5 @@ export const UiSchema = z.strictObject({
 export type Ui = z.infer<typeof UiSchema>;
 
 /** Phase B schemas live in worldSchema.ts. */
+export * from './rulesSchema';
 export * from './worldSchema';

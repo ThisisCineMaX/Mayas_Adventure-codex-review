@@ -17,6 +17,8 @@ Replace the placeholder art the game generates with real pixel art that matches 
 
 `public/assets/sprites/`, `public/assets/portraits/`, `public/assets/reveals/`, `src/data/sprites/`, and the matching keys in `src/data/assets.json` (`spritesheets` and `images`). Work on your own branch (`codex-art`, cut from `full-prototype`); Max or the lead merges it.
 
+**How to swap a placeholder:** the game loads images by key from `src/data/assets.json` (e.g. `"portrait_maya": "assets/portraits/maya_placeholder.png"`). Add your file under a real name without `_placeholder` (e.g. `assets/portraits/maya.png`) and repoint that key's path. Never edit or overwrite `*_placeholder.png` files: they belong to `npm run gen:placeholders`, which refuses to write anything else.
+
 ## Style rules (hard)
 
 - Same pixel size, outline weight and palette family as your Maya sheet (`public/assets/sprites/maya.png`). Top-down ¾ view, Stardew/Eastward style, transparent background.

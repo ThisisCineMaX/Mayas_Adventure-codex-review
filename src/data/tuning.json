@@ -34,6 +34,9 @@
     "moneyBumpMs": 260,
     "toastMs": 1100
   },
+  "place": {
+    "fadeMs": 250
+  },
   "hearts": {
     "pointsPerHeart": 100,
     "max": 5,

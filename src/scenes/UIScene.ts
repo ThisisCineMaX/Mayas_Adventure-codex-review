@@ -7,10 +7,11 @@ import { getSession } from '../game/session';
 import { DialogueRunner } from '../systems/dialogue';
 import { DialogueBox } from '../ui/DialogueBox';
 import { getSfx } from '../audio/sfx';
+import { dayLabel } from './town/townText';
 
 const MONEY = { x: GAME_WIDTH - 10, y: 8, bumpScale: 1.5 };
 
-/** Overlay on top of Town: the money HUD and the dialogue box (later: clock, album, scandal board). */
+/** Overlay on top of Town: the money HUD, the day line and the dialogue box. Keeps running while Town changes place. */
 export class UIScene extends Phaser.Scene {
   private box!: DialogueBox;
   private money!: Phaser.GameObjects.Text;
@@ -19,6 +20,8 @@ export class UIScene extends Phaser.Scene {
   /** The number currently on screen while counting. */
   private moneyDisplayed = 0;
   private moneyCount: Phaser.Tweens.Tween | null = null;
+  private dayText!: Phaser.GameObjects.Text;
+  private dayShown = 0;
 
   constructor() {
     super('UI');
@@ -39,8 +42,12 @@ export class UIScene extends Phaser.Scene {
         strokeThickness: 4,
       })
       .setOrigin(1, 0);
+    this.dayShown = state.day;
+    this.dayText = this.add
+      .text(MONEY.x, MONEY.y + 22, dayLabel(db.ui, state.day), { fontFamily: 'monospace', fontSize: '10px', color: '#F4ECD8', stroke: '#1A1A1F', strokeThickness: 3 })
+      .setOrigin(1, 0);
     this.add
-      .text(MONEY.x, MONEY.y + 24, db.ui.town.albumHint, { fontFamily: 'monospace', fontSize: '10px', color: '#D8D2C0', stroke: '#1A1A1F', strokeThickness: 3 })
+      .text(MONEY.x, MONEY.y + 36, db.ui.town.albumHint, { fontFamily: 'monospace', fontSize: '10px', color: '#D8D2C0', stroke: '#1A1A1F', strokeThickness: 3 })
       .setOrigin(1, 0);
     this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip, {
       portraitFor: (id) => speakerInfo(db, id).portrait,
@@ -58,6 +65,14 @@ export class UIScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     this.box.update(delta);
     this.watchMoney();
+    this.watchDay();
+  }
+
+  private watchDay(): void {
+    const { db, state } = getSession();
+    if (state.day === this.dayShown) return;
+    this.dayShown = state.day;
+    this.dayText.setText(dayLabel(db.ui, state.day));
   }
 
   /** When money changes (a payday, a bribe), count the HUD to the new amount and bump it. */

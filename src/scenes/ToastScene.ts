@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
-import { GameEvents, type SoundToggled } from '../game/events';
+import { GameEvents, type SoundToggled, type Toast } from '../game/events';
 import { getSession } from '../game/session';
 
 const TOAST = { y: 30, fadeMs: 200, padX: 8, padY: 4 };
 
 /**
  * An always-on overlay above every scene (launched by Boot, last in the scene list): shows short notices
- * such as "Sound off" when M is pressed, whatever scene is running. It reads no input.
+ * such as "Sound off" when M is pressed or a GameEvents.Toast, whatever scene is running. It reads no input.
  */
 export class ToastScene extends Phaser.Scene {
   private text!: Phaser.GameObjects.Text;
@@ -26,6 +26,7 @@ export class ToastScene extends Phaser.Scene {
         color: '#F4ECD8',
         backgroundColor: '#1A1A1FCC',
         padding: { x: TOAST.padX, y: TOAST.padY },
+        align: 'center',
       })
       .setOrigin(0.5)
       .setDepth(10000)
@@ -34,8 +35,13 @@ export class ToastScene extends Phaser.Scene {
       const { ui } = getSession().db;
       this.show(muted ? ui.sound.off : ui.sound.on);
     };
+    const onToast = ({ text }: Toast) => this.show(text);
     this.game.events.on(GameEvents.SoundToggled, onSound);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(GameEvents.SoundToggled, onSound));
+    this.game.events.on(GameEvents.Toast, onToast);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(GameEvents.SoundToggled, onSound);
+      this.game.events.off(GameEvents.Toast, onToast);
+    });
   }
 
   show(message: string): void {

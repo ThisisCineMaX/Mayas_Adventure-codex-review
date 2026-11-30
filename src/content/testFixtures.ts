@@ -149,6 +149,7 @@ export function validRaw(): RawContent {
         hintBlinkMs: 520,
       },
       hud: { moneyCountMs: 600, moneyBumpMs: 260, toastMs: 1100 },
+      place: { fadeMs: 250 },
       hearts: { pointsPerHeart: 100, max: 5, loved: 40, liked: 15, neutral: 5, hated: -20, chat: 5 },
       economy: { rentAmount: 150, rentEveryDays: 7, hintPrice: 10 },
     },
@@ -164,7 +165,7 @@ export function validRaw(): RawContent {
     ),
     world: { start: { place: 'old_harbor', spawn: 'player', money: 25 } },
     ui: {
-      title: { name: 'Title', tagline: 'Tag.', pressKey: 'Press Space' },
+      title: { name: 'Title', tagline: 'Tag.', pressKey: 'Press Space', continue: 'Continue', newGame: 'New game', saveBroken: 'Broken.' },
       ageGate: { question: 'Adult?', details: 'Details.', yes: 'Yes', no: 'No', refused: 'Go away.' },
       shoot: {
         controls: 'Controls',
@@ -177,7 +178,15 @@ export function validRaw(): RawContent {
         paid: 'Paid {amount}$',
         unpaid: 'UNPAID',
       },
-      town: { money: '{amount}$', albumHint: 'Tab: album' },
+      town: {
+        money: '{amount}$',
+        albumHint: 'Tab: album',
+        day: 'Day {day} {weekday}',
+        weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+        slept: 'Day {day} {weekday}',
+        rentPaid: 'Paid {amount}$',
+        rentOwed: 'Owe {amount}$',
+      },
       album: { title: 'Album', locked: '???', empty: 'Nothing yet', closeHint: 'Esc: close', counter: '{page} / {total}' },
       sound: { on: 'Sound on', off: 'Sound off' },
       errors: { header: 'CONTENT ERRORS' },

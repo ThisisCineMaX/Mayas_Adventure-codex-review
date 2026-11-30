@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { getSession } from '../game/session';
 import { DialogueRunner } from '../systems/dialogue';
 import { DialogueBox } from '../ui/DialogueBox';
+import type { TownData } from './TownScene';
 
 /** Plays a data-driven cutscene (src/data/cutscenes): background, idle actors, one dialogue, then moves on. */
 export class CutsceneScene extends Phaser.Scene {
@@ -44,9 +45,9 @@ export class CutsceneScene extends Phaser.Scene {
     this.box.update(delta);
   }
 
-  /** `then` is always "town" for now: start Town and put the UI overlay on top. */
+  /** `then` is always "town" for now: start Town in the saved place and put the UI overlay on top. */
   private finish(): void {
-    this.scene.start('Town');
+    this.scene.start('Town', { place: getSession().state.place } satisfies TownData);
     this.scene.launch('UI');
   }
 }

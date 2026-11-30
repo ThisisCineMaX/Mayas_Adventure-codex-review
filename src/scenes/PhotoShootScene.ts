@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { Shoot } from '../content/schema';
 import { GameEvents, type ShootFinished } from '../game/events';
 import { feetOriginY, speakerInfo } from '../content/registry';
+import { writeSlot } from '../game/saveSlot';
 import { getSession } from '../game/session';
 import type { MoveInput } from '../systems/movement';
 import { createRng } from '../systems/rng';
@@ -267,6 +268,7 @@ export class PhotoShootScene extends Phaser.Scene {
     this.viewfinder.setVisible(false);
     const { db, state } = getSession();
     const settlement = settleShoot(state, db, this.shoot.id, { stars: best.stars, total: best.total });
+    writeSlot(state);
     this.reveal = new PhotoReveal(this, {
       ui: db.ui,
       shootTuning: db.tuning.shoot,

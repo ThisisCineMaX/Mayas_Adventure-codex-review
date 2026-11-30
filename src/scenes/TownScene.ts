@@ -1,66 +1,114 @@
 import Phaser from 'phaser';
+import type { MapExit } from '../content/mapObjects';
 import type { Direction } from '../content/schema';
 import { NpcSprite } from '../entities/NpcSprite';
 import { Player } from '../entities/Player';
-import { GameEvents, type DialogueClosed, type ShootFinished } from '../game/events';
+import { GameEvents, type DialogueClosed, type ShootFinished, type Toast } from '../game/events';
+import { writeSlot } from '../game/saveSlot';
 import { getSession } from '../game/session';
-import { findInteractTarget } from '../systems/interact';
+import { sleep } from '../systems/days';
+import { recordChat } from '../systems/hearts';
+import { findInteractTarget, type InteractTarget } from '../systems/interact';
 import { latchKeys, type PressLatch } from '../ui/pressLatch';
+import { ActionSpot } from './town/ActionSpot';
+import { arrivalPoint, buildPlaceMap, exitAt, fadeCamera, fitCamera } from './town/placeMap';
+import { sleepToast } from './town/townText';
 
-const MAP_KEY = 'old_harbor';
-const ABOVE_DEPTH = 10000;
 const OPPOSITE: Record<Direction, Direction> = { down: 'up', up: 'down', left: 'right', right: 'left' };
 
-/** One screen of Old Harbor: the Tiled map, Maya and the NPCs she can talk to. */
+export type TownData = { place?: string; spawn?: string };
+type Target = InteractTarget & { kind: 'npc' | 'action'; marker: { showPrompt(on: boolean): void } };
+
+/** One place (Old Harbor or an interior): its Tiled map, Maya, the NPCs and actions she can use, and the doors out. */
 export class TownScene extends Phaser.Scene {
   player!: Player;
   map!: Phaser.Tilemaps.Tilemap;
   ground!: Phaser.Tilemaps.TilemapLayer;
   npcs: NpcSprite[] = [];
+  actions: ActionSpot[] = [];
+  exits: MapExit[] = [];
+  private placeId = '';
+  private spawn: string | undefined;
   private presses!: PressLatch;
   private talking = false;
+  /** A fade (door or sleep) is running: no walking out, talking, album or camera. */
+  private busy = false;
+  private exitsReadyAt = 0;
   private interactBlockedUntil = 0;
 
   constructor() {
     super('Town');
   }
 
+  init(data: TownData): void {
+    this.placeId = data.place ?? getSession().state.place;
+    this.spawn = data.spawn;
+  }
+
   create(): void {
-    const { db } = getSession();
+    const { db, state } = getSession();
+    const place = db.places.get(this.placeId);
+    const maya = db.sprites.get('maya');
+    if (!place || !maya) throw new Error(`Town needs a known place (got "${this.placeId}") and sprites/maya.json`);
     this.npcs = [];
     this.talking = false;
-    this.map = this.make.tilemap({ key: MAP_KEY });
-    const tilesets = this.map.tilesets.map((ts) => {
-      const added = this.map.addTilesetImage(ts.name, ts.name);
-      if (!added) throw new Error(`tileset "${ts.name}" is not loaded; add it to assets.json`);
-      return added;
-    });
-    this.ground = this.map.createLayer('ground', tilesets) as Phaser.Tilemaps.TilemapLayer;
-    this.ground.setCollisionByProperty({ collides: true });
-    this.map.createLayer('above', tilesets)?.setDepth(ABOVE_DEPTH);
+    this.busy = false;
 
-    const spawn = this.entities().find((o) => o.type === 'spawn' && o.name === 'player');
-    const maya = db.sprites.get('maya');
-    if (!spawn || !maya) throw new Error('map needs a "player" spawn and content needs sprites/maya.json');
-    this.player = new Player(this, spawn.x ?? 0, spawn.y ?? 0, maya, db.tuning.player.walkSpeed);
+    const { map, ground, objects } = buildPlaceMap(this, place.map);
+    this.map = map;
+    this.ground = ground;
+    this.exits = objects.exits;
+    const start = arrivalPoint(objects, this.spawn, state.position, db.world.start.spawn);
+    this.player = new Player(this, start.x, start.y, maya, db.tuning.player.walkSpeed);
     this.physics.add.collider(this.player, this.ground);
+    state.place = place.id;
+    state.position = start;
+    // Arriving through a door is a place change: autosave now, with the spot she arrived at.
+    if (this.spawn !== undefined) writeSlot(state);
 
-    for (const obj of this.entities().filter((o) => o.type === 'npc')) {
-      const npcId = (obj.properties as { name: string; value: unknown }[] | undefined)?.find((p) => p.name === 'npcId')?.value;
-      const npc = db.npcs.get(String(npcId));
+    for (const obj of objects.npcs) {
+      const npc = db.npcs.get(obj.npcId);
       const sprite = npc && db.sprites.get(npc.sprite);
-      if (!npc || !sprite) throw new Error(`map NPC "${obj.name}" names unknown npcId "${String(npcId)}"`);
-      const npcSprite = new NpcSprite(this, obj.x ?? 0, obj.y ?? 0, npc, sprite);
+      if (!npc || !sprite) throw new Error(`map of place "${place.id}" names unknown npcId "${obj.npcId}"`);
+      const npcSprite = new NpcSprite(this, obj.x, obj.y, npc, sprite);
       this.npcs.push(npcSprite);
       this.physics.add.collider(this.player, npcSprite);
     }
+    this.actions = objects.actions.map((a) => new ActionSpot(this, a.x, a.y, a.action));
 
     const { widthInPixels: w, heightInPixels: h } = this.map;
     this.physics.world.setBounds(0, 0, w, h);
-    this.cameras.main.setBounds(0, 0, w, h).startFollow(this.player, true).setRoundPixels(true);
+    fitCamera(this.cameras.main, w, h);
+    this.cameras.main.startFollow(this.player, true).setRoundPixels(true);
+    const { fadeMs } = db.tuning.place;
+    if (fadeMs > 0) this.cameras.main.fadeIn(fadeMs);
+    // Re-entry guard: exits stay off while arriving, so a mashed key or a held direction can't bounce her back.
+    this.exitsReadyAt = this.time.now + fadeMs;
     this.input.keyboard!.addCapture('SPACE,E,C,TAB');
     this.presses = latchKeys(this.input.keyboard!, ['SPACE', 'E', 'C', 'TAB']);
+    this.listen();
+  }
 
+  override update(time: number): void {
+    // Consume presses every frame, even while talking or fading, so they can't pile up.
+    const pressed = this.presses.consumeAny('SPACE', 'E');
+    const camera = this.presses.consume('C');
+    const album = this.presses.consume('TAB');
+    const free = !this.talking && !this.busy;
+    if (camera && free) this.player.toggleCamera();
+    if (album && free) return this.openAlbum();
+    if (free && time >= this.exitsReadyAt) {
+      const exit = exitAt(this.exits, this.player.x, this.player.y);
+      if (exit) return this.walkOut(exit);
+    }
+    const target = free ? this.interactTarget() : null;
+    for (const t of this.targets()) t.marker.showPrompt(t.marker === target?.marker);
+    if (!pressed || !target || time < this.interactBlockedUntil) return;
+    if (target.kind === 'npc') this.talkTo(target.id);
+    else this.useAction(target.id);
+  }
+
+  private listen(): void {
     const onClosed = ({ pendingShoot }: DialogueClosed) => this.onDialogueClosed(pendingShoot);
     const onShootFinished = (_e: ShootFinished) => this.onShootFinished();
     const onAlbumClosed = () => this.onShootFinished();
@@ -74,29 +122,69 @@ export class TownScene extends Phaser.Scene {
     });
   }
 
-  override update(time: number): void {
-    // Consume presses every frame, even while talking, so they can't pile up.
-    const pressed = this.presses.consumeAny('SPACE', 'E');
-    if (this.presses.consume('C') && !this.talking) this.player.toggleCamera();
-    if (this.presses.consume('TAB') && !this.talking) return this.openAlbum();
-    const target = this.talking ? null : this.interactTarget();
-    for (const npc of this.npcs) npc.showPrompt(npc.npcId === target);
-    if (!pressed || !target || time < this.interactBlockedUntil) return;
+  private targets(): Target[] {
+    const npcs = this.npcs.map((n): Target => ({ kind: 'npc', id: n.npcId, x: n.x, y: n.y, marker: n }));
+    const actions = this.actions.map((a): Target => ({ kind: 'action', id: a.action, x: a.x, y: a.y, marker: a }));
+    return [...npcs, ...actions];
+  }
 
+  private interactTarget(): Target | null {
+    const { range } = getSession().db.tuning.interact;
+    return findInteractTarget({ x: this.player.x, y: this.player.y }, this.player.facing, this.targets(), range);
+  }
+
+  private talkTo(npcId: string): void {
+    const { db, state } = getSession();
     this.talking = true;
     this.player.setFrozen(true);
-    this.npcs.find((n) => n.npcId === target)?.face(OPPOSITE[this.player.facing]);
-    this.game.events.emit(GameEvents.DialogueOpen, { npcId: target });
+    this.npcs.find((n) => n.npcId === npcId)?.face(OPPOSITE[this.player.facing]);
+    recordChat(state, db, npcId);
+    this.game.events.emit(GameEvents.DialogueOpen, { npcId });
   }
 
-  entities(): Phaser.Types.Tilemaps.TiledObject[] {
-    return this.map.getObjectLayer('entities')?.objects ?? [];
+  /** `sleep`: fade out, next day (rent), toast, autosave, fade in. `board` is wired by the Board scene task. */
+  private useAction(action: string): void {
+    if (action !== 'sleep') return;
+    const { db, state } = getSession();
+    this.fade(() => {
+      const text = sleepToast(db.ui, sleep(state, db));
+      this.game.events.emit(GameEvents.Toast, { text } satisfies Toast);
+      this.autosave();
+      this.fadeBackIn();
+    });
   }
 
-  private interactTarget(): string | null {
-    const { range } = getSession().db.tuning.interact;
-    const npcs = this.npcs.map((n) => ({ id: n.npcId, x: n.x, y: n.y }));
-    return findInteractTarget({ x: this.player.x, y: this.player.y }, this.player.facing, npcs, range);
+  /** Through a door: fade out, then restart Town in the target place at the exit's spawn (which autosaves). */
+  private walkOut(exit: MapExit): void {
+    const { state } = getSession();
+    this.fade(() => {
+      state.place = exit.to;
+      state.position = null;
+      this.scene.restart({ place: exit.to, spawn: exit.spawn } satisfies TownData);
+    });
+  }
+
+  private fade(then: () => void): void {
+    this.busy = true;
+    this.player.setFrozen(true);
+    fadeCamera(this.cameras.main, 'out', getSession().db.tuning.place.fadeMs, then);
+  }
+
+  private fadeBackIn(): void {
+    fadeCamera(this.cameras.main, 'in', getSession().db.tuning.place.fadeMs, () => {
+      this.busy = false;
+      this.player.setFrozen(false);
+      this.presses.clear();
+    });
+  }
+
+  private rememberPosition(): void {
+    getSession().state.position = { x: this.player.x, y: this.player.y };
+  }
+
+  private autosave(): void {
+    this.rememberPosition();
+    writeSlot(getSession().state);
   }
 
   private onDialogueClosed(pendingShoot: string | null): void {
@@ -104,6 +192,7 @@ export class TownScene extends Phaser.Scene {
     this.player.setFrozen(false);
     this.interactBlockedUntil = this.time.now + getSession().db.tuning.interact.cooldownMs;
     if (pendingShoot === null) return;
+    this.rememberPosition(); // the shoot autosaves once settled
     this.player.setFrozen(true);
     this.scene.sleep('UI');
     this.scene.sleep();

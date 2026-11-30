@@ -2,7 +2,10 @@
   "title": {
     "name": "Maya's Adventuretrip",
     "tagline": "A tasteful study of the human body. Allegedly.",
-    "pressKey": "Press Space to begin"
+    "pressKey": "Press Space to begin",
+    "continue": "Continue the scandal",
+    "newGame": "New game (fresh shame)",
+    "saveBroken": "Your save got ruined. Fresh start, same bad habits."
   },
   "ageGate": {
     "question": "Are you 18 or older?",
@@ -24,7 +27,20 @@
   },
   "town": {
     "money": "{amount}$",
-    "albumHint": "Tab: album"
+    "albumHint": "Tab: album",
+    "day": "Day {day} · {weekday}",
+    "weekdays": [
+      "Moanday",
+      "Tuesday",
+      "Wetsday",
+      "Thirstday",
+      "Freakday",
+      "Saturday",
+      "Sinday"
+    ],
+    "slept": "Day {day}, {weekday}. Woke up broke, but glowing.",
+    "rentPaid": "The landlady took {amount}$ rent. And a long, slow look.",
+    "rentOwed": "Rent owed: {amount}$. The landlady is getting ideas."
   },
   "album": {
     "title": "The Collection",

@@ -229,6 +229,8 @@ export const TuningSchema = z.strictObject({
   }),
   /** Town HUD and overlay feel, in ms. */
   hud: z.strictObject({ moneyCountMs: Ms, moneyBumpMs: Ms, toastMs: z.number().positive() }),
+  /** Walking through a door: fade out and back in, in ms. */
+  place: z.strictObject({ fadeMs: Ms }),
   /** Hearts economy: points per heart, the cap in hearts, and points per gift kind and daily chat. */
   hearts: z.strictObject({
     pointsPerHeart: z.number().int().positive(),
@@ -275,7 +277,7 @@ const Template = (...keys: string[]) =>
 const AmountText = Template('amount');
 
 export const UiSchema = z.strictObject({
-  title: z.strictObject({ name: Text, tagline: Text, pressKey: Text }),
+  title: z.strictObject({ name: Text, tagline: Text, pressKey: Text, continue: Text, newGame: Text, saveBroken: Text }),
   ageGate: z.strictObject({ question: Text, details: Text, yes: Text, no: Text, refused: Text }),
   shoot: z.strictObject({
     controls: Text,
@@ -289,7 +291,17 @@ export const UiSchema = z.strictObject({
     paid: AmountText,
     unpaid: Text,
   }),
-  town: z.strictObject({ money: AmountText, albumHint: Text }),
+  town: z.strictObject({
+    money: AmountText,
+    albumHint: Text,
+    /** HUD line under the money. */
+    day: Template('day', 'weekday'),
+    /** Weekday names, Monday first (day 1 is a Monday). */
+    weekdays: z.array(Text).length(7),
+    slept: Template('day', 'weekday'),
+    rentPaid: AmountText,
+    rentOwed: AmountText,
+  }),
   album: z.strictObject({ title: Text, locked: Text, empty: Text, closeHint: Text, counter: Template('page', 'total') }),
   sound: z.strictObject({ on: Text, off: Text }),
   errors: z.strictObject({ header: Text }),

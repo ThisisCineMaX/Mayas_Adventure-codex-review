@@ -2,7 +2,7 @@
 
 Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks and bribes her way through Port Peachy, a top-down pixel-art city, to collect willing portraits for an alien client. The world (districts, day trips, the full item/hearts/travel loop, build order) is in [docs/superpowers/specs/2026-11-30-world-and-loop-design.md](docs/superpowers/specs/2026-11-30-world-and-loop-design.md); the original concept lives in [docs/Maya's Adventuretrip — Concept Design.md](docs/Maya's%20Adventuretrip%20—%20Concept%20Design.md); Maya's sprite spec is in [docs/Maya Sprite Brief.md](docs/Maya%20Sprite%20Brief.md). Read the world design and the concept doc before adding content; where they differ, the world design wins.
 
-**Current stage:** full prototype. Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album) is done and merged into `prototype`, the working branch; Phase B "The Loop" from the world design (items, hearts, shops, scandal board, Glorp's office, saving, a bigger Old Harbor) is next. Plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
+**Current stage:** full prototype. Phase A "The Hook" (title and age gate, Glorp intro, developing-photo reveal, sound, pose wind-ups, album) is done and merged into `prototype`, the working branch; Phase B "The Loop" (items, gifts and hearts, the kiosk shop, days and rent, Glorp's contract, the scandal board, saving, a 3×3-screen Old Harbor with interiors, Samantha's truffle chain) is built on branch `phase-b`: [docs/superpowers/plans/2026-11-30-phase-b-the-loop.md](docs/superpowers/plans/2026-11-30-phase-b-the-loop.md). Next: Phase C "The City Breathes" (clock, routines, travel, Neon Mile). Phase A plan: [docs/superpowers/plans/2026-11-30-full-prototype.md](docs/superpowers/plans/2026-11-30-full-prototype.md). The first prototype is done: [docs/superpowers/plans/2026-11-30-prototype.md](docs/superpowers/plans/2026-11-30-prototype.md), [docs/playtest-notes.md](docs/playtest-notes.md).
 
 ## Commands
 
@@ -12,7 +12,7 @@ Adults-only comedy adventure for the browser: a broke paparazzi talks, tricks an
 | `npm run check` | Typecheck and all tests. **Run this before calling any task done.** |
 | `npm test` | Vitest once (`npm run test:watch` to watch). Always go through npm: `scripts/vitest.mjs` fixes a Windows bug where a lowercase drive letter (`c:`) breaks every test file. |
 | `npm run build` | Typecheck, then a static build in `dist/` (zip it for itch.io) |
-| `npm run gen:placeholders` | Regenerate placeholder PNGs and the placeholder map (overwrites `public/assets/maps/old_harbor.json`) |
+| `npm run gen:placeholders` | Regenerate placeholder PNGs and every placeholder map (`scripts/gen-map.ts` with `scripts/map-kit.ts`; overwrites `public/assets/maps/*.json`) |
 
 **Dev helpers (dev server only):** in the photo shoot, F2 shows live framing/timing/total scores for tuning. In the browser console, `__game` is the Phaser game and `__session()` returns the content and GameState.
 
@@ -32,12 +32,12 @@ systems/                Pure TypeScript game rules. Never imports Phaser.
 content/  ←  data/      Zod schemas, loading, cross-checks  ←  JSON content files
 ```
 
-1. **Content is data.** NPCs, dialogue, quests, photo shoots, sprite layouts and the asset list are JSON in `src/data/`. Adding an NPC, a line or a quest step means editing JSON, never TypeScript. If a new kind of content needs a new field, add it to the schema in `src/content/schema.ts` first, then use it.
+1. **Content is data.** NPCs, dialogue, quests, photo shoots, sprite layouts and the asset list are JSON in `src/data/`. Adding an NPC, a line or a quest step means editing JSON, never TypeScript. If a new kind of content needs a new field, add it to the schema first, then use it: shared primitives and the condition/effect unions live in `src/content/rulesSchema.ts`, Phase B content kinds (items, shops, contracts, places, world) in `src/content/worldSchema.ts` (which never imports `schema.ts`), everything else in `src/content/schema.ts`, which re-exports both.
 2. **Rules are pure.** Everything that decides an outcome (conditions, effects, dialogue flow, quest progress, shoot scoring, pose timelines) lives in `src/systems/`, takes plain data in and returns plain data out, and is unit tested. Randomness goes through a seeded RNG passed in as an argument, so tests are deterministic.
 3. **Scenes are glue.** A scene reads input, asks a system what happens, and draws the result. If you are writing an `if` about game rules inside a scene, it belongs in a system.
-4. **One state object.** `GameState` (`src/systems/state.ts`) holds everything that would go in a save file: flags, quest progress, best shoot results. It is plain JSON-serializable data. Scenes get it from `src/game/session.ts`; systems get it as an argument.
+4. **One state object.** `GameState` (`src/systems/state.ts`) holds everything that would go in a save file: flags, quest progress, best shoot results, money, items, hearts, day, rent debt, place and position, claimed contracts, bought nudges. It is plain JSON-serializable data. Scenes get it from `src/game/session.ts`; systems get it as an argument. Saves are `{ version, state }` in localStorage `maya.save` (`src/systems/save.ts` validates and cleans a loaded save against the content; `src/game/saveSlot.ts` does the storage). Town autosaves on arriving in a place, after sleeping, and after a shoot is settled.
 
-**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content and the map, show errors on screen) → `Title` (title screen; the 18+ gate is remembered in localStorage `maya.adult` via `src/game/ageFlag.ts`) → `Cutscene` (`intro`, until the `intro_done` flag is set) → `Town` (top-down map) with `UI` on top (dialogue box, money HUD, album hint). From Town: `PhotoShoot` (Town and UI sleep; it ends in the developing-polaroid reveal) and `Album` (Tab while walking; Town pauses). Later: Interior, Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts` (`DialogueOpen`, `DialogueClosed`, `ShootFinished`, `AlbumClosed`, `SoundToggled`). `Toast` is an always-on overlay launched by Boot (sound on/off). Boot also requires the content ids scenes hard-code (cutscene `intro`, image `bg_pier_placeholder`).
+**Scenes:** `Boot` (load assets in `src/data/assets.json`, validate content and the map, show errors on screen) → `Title` (title screen; the 18+ gate is remembered in localStorage `maya.adult` via `src/game/ageFlag.ts`) → `Cutscene` (`intro`, until the `intro_done` flag is set) (Title offers Continue / New game when a save exists) → `Town` with `UI` on top (dialogue box with hearts after an NPC's name, money HUD, day line, album hint). `Town` loads any place: `scene.start('Town', { place, spawn? })`; walking into an `exit` fades and restarts it in the target place. From Town: `PhotoShoot` (Town and UI sleep; it ends in the developing-polaroid reveal), and the overlays `Album` (Tab), `Bag` (I; gifts go to the NPC Maya faces), `Shop` (opened by an `openShop` dialogue effect) and `Board` (J, or the corkboard in Maya's flat); for overlays Town pauses and UI sleeps. Later: Platformer, Minigame. Scenes talk through `game.events` with the event names typed in `src/game/events.ts` (`DialogueOpen`, `DialogueClosed` with `pendingShoot`/`pendingShop`, `ShootFinished`, `AlbumClosed`, `BagClosed`, `ShopClosed`, `BoardClosed`, `SoundToggled`, `Toast`). `Toast` is an always-on overlay launched by Boot (sound on/off and any `Toast` event). Boot also requires the content ids scenes hard-code (cutscene `intro`, image `bg_pier_placeholder`).
 
 ## Folder structure
 
@@ -58,8 +58,9 @@ src/
   data/                 CONTENT. JSON only. See "Data formats".
     assets.json         Every image and map Boot loads, by key
     tuning.json         Global feel numbers (walk speed, text speed, flash length)
-    ui.json             Every fixed UI string (title, age gate, shoot, town, album, errors)
-    speakers.json       Built-in speakers (maya, glorp): name, portrait, blip
+    ui.json             Every fixed UI string (title, age gate, shoot, town, album, bag, gift, shop, board, errors)
+    world.json          Where a new game starts (place, spawn) and the starting money
+    speakers.json       Built-in speakers that are not NPCs (maya): name, portrait, blip
     sfx.json            Synthesized sound effects (wave, pitch sweep, length, volume)
     npcs/<id>.json
     dialogue/<id>.json
@@ -67,10 +68,14 @@ src/
     shoots/<id>.json
     cutscenes/<id>.json
     sprites/<id>.json
-  content/              schema.ts (Zod), registry.ts (load + look up by id), validate.ts (cross-references)
-  systems/              Pure rules + their *.test.ts files next to them (shoot/: scoring, poses + wind-ups, settle; album.ts; dialogue, quests, effects)
-  game/                 session.ts (the live GameState), events.ts (typed event names), ageFlag.ts (18+ flag)
-  scenes/               One file per Phaser scene
+    items/<id>.json
+    shops/<id>.json
+    contracts/<id>.json
+    places/<id>.json
+  content/              schema.ts + rulesSchema.ts + worldSchema.ts (Zod), registry.ts (load + look up by id), validate.ts / validateRules.ts / validateWorld.ts (cross-references), mapObjects.ts (Tiled object parser), mapCheck.ts (per map), mapWorld.ts (exits across maps)
+  systems/              Pure rules + their *.test.ts files next to them (shoot/: scoring, poses + wind-ups, settle; album; dialogue, quests, effects, conditions; inventory, hearts, days, rent, shop, contracts, board, places, save, storeFeedback; chain.test.ts plays Samantha's whole chain on the real content)
+  game/                 session.ts (the live GameState), events.ts (typed event names), ageFlag.ts (18+ flag), saveSlot.ts (localStorage save)
+  scenes/               One file per Phaser scene; town/ holds Town's helpers (opening overlays, place map setup, text, action spots)
   entities/             Player, Npc: sprite + physics body + animation
   audio/                Sfx: Web Audio synthesis from sfx.json (browser glue, no game rules)
   ui/                   DialogueBox (portraits, blips), Viewfinder, StarRating, Polaroid, PhotoReveal, PressLatch (key presses: always use it, never Phaser JustDown)
@@ -95,6 +100,11 @@ Dialogue and quests share one vocabulary. A list of conditions passes when **all
 | `{ "type": "questAt", "quest": "q", "step": "s" }` | quest `q` is on step `s` |
 | `{ "type": "questDone", "quest": "q" }` | quest `q` is finished |
 | `{ "type": "shootStars", "shoot": "s", "min": 2 }` | best result for shoot `s` has at least `min` stars |
+| `{ "type": "hasItem", "item": "coffee", "count": 1 }` | Maya carries at least `count` (default 1) |
+| `{ "type": "hearts", "npc": "samantha", "min": 1 }` | Maya has at least `min` hearts (0–5) with that NPC |
+| `{ "type": "rentOwed" }` | Maya owes rent |
+| `{ "type": "contractComplete", "contract": "c" }` | every target of contract `c` has a 1★+ photo and it is not claimed yet |
+| `{ "type": "contractClaimed", "contract": "c" }` | contract `c` was claimed |
 
 | Effect | Does |
 | --- | --- |
@@ -102,8 +112,13 @@ Dialogue and quests share one vocabulary. A list of conditions passes when **all
 | `{ "type": "startQuest", "quest": "q" }` | starts quest `q` at its first step (no-op if started) |
 | `{ "type": "startShoot", "shoot": "s" }` | ends the dialogue and opens the photo shoot |
 | `{ "type": "addMoney", "amount": 40 }` | adds money (negative allowed; money never drops below 0) |
+| `{ "type": "giveItem", "item": "truffle", "count": 1 }` / `{ "type": "takeItem", ... }` | adds / removes items (`count` default 1; never below 0) |
+| `{ "type": "addHearts", "npc": "samantha", "amount": 1 }` | adds whole hearts (may be negative; clamped 0–5) |
+| `{ "type": "openShop", "shop": "kiosk" }` | ends the dialogue and opens the shop (a shoot wins if a line asks for both) |
+| `{ "type": "payRent" }` | pays as much rent debt as Maya's money covers |
+| `{ "type": "claimContract", "contract": "c" }` | if complete and unclaimed: pays the bonus, applies its `reward`, marks it claimed |
 
-Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `weekday`, `weather`, `hearts`; effects `giveItem`, `takeItem`, `addHearts`.
+Giving a quest item is a dialogue choice with `if: hasItem` and `effects: takeItem`, so players never guess which item to use. Planned for Phase C: `timeOfDay`, `weekday`, `weather`, `place`.
 
 ### NPC: `src/data/npcs/<id>.json`
 
@@ -118,7 +133,7 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
 }
 ```
 
-`portrait` (optional) is an image key from `assets.images` shown in dialogue; `blip` (optional, 80–1200 Hz) is the pitch of the text blips. Both fall back to defaults (no portrait, 440 Hz). `album` (optional, `{ "order": int, "teaser": string }`) puts the NPC in the album: pages are sorted by `order`; a locked page shows the teaser, a filled page the best photo over every shoot whose `npc` is this NPC (`src/systems/album.ts`). Targets can be album-only (no map placement yet), like `ilse` and `dana`. `role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. Where the NPC stands is set in the map (see Maps), not here; routines replace that in the systems stage.
+`portrait` (optional) is an image key from `assets.images` shown in dialogue; `blip` (optional, 80–1200 Hz) is the pitch of the text blips. Both fall back to defaults (no portrait, 440 Hz). `album` (optional, `{ "order": int, "teaser": string }`) puts the NPC in the album: pages are sorted by `order`; a locked page shows the teaser, a filled page the best photo over every shoot whose `npc` is this NPC (`src/systems/album.ts`). Targets can be album-only (no map placement yet), like `ilse` and `dana`. `role` is `target` or `townsfolk`. `sprite` is a sprite id from `src/data/sprites/`; `tint` (optional) colors the shared placeholder. `gifts` (optional, `{ "loved": [...], "liked": [...], "hated": [...] }`, item ids) decides how a gift from the bag lands; any other item is neutral. Where the NPC stands is set in the map (see Maps), not here; routines replace that in Phase C.
 
 ### Dialogue: `src/data/dialogue/<id>.json`
 
@@ -151,7 +166,7 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
 ```
 
 - When the player talks to an NPC, the first entry whose `if` passes picks the start node. The last entry must have no `if` (validation enforces it).
-- A node has `speaker` (an NPC id or any id in `speakers.json`, e.g. `maya`, `glorp`), `text`, optional `effects` (applied when the node is shown) and at most one of `next` or `choices`. Neither means the dialogue ends after this line. `next: null` on a choice also ends it.
+- A node has `speaker` (an NPC id such as `glorp`, or an id in `speakers.json` such as `maya`), `text`, optional `effects` (applied when the node is shown) and at most one of `next` or `choices`. Neither means the dialogue ends after this line. `next: null` on a choice also ends it.
 - Choices whose `if` fails are hidden. If every choice is hidden, the node acts as an ending.
 - Keep one line under ~90 characters so it fits the box in one go.
 
@@ -167,13 +182,14 @@ Planned for the systems stage, not yet in the schema: `hasItem`, `timeOfDay`, `w
       "id": "shoot",
       "hint": "Samantha wants a cookbook cover. Catch her mid-smolder, baguette and all.",
       "completeWhen": [{ "type": "shootStars", "shoot": "samantha_hot_buns", "min": 1 }],
-      "onComplete": [{ "type": "setFlag", "flag": "samantha_hot_buns_shot" }]
+      "onComplete": [{ "type": "setFlag", "flag": "samantha_hot_buns_shot" }],
+      "nudge": "Optional stronger hint, bought on the scandal board."
     }
   ]
 }
 ```
 
-A quest starts through a `startQuest` effect. After every state change the quest tracker checks the current step of each active quest. When all its `completeWhen` conditions pass, it applies `onComplete` and moves to the next step; after the last step the quest is done. `hint` is the text the scandal board shows later, so write it as a nudge, never the full answer.
+A quest starts through a `startQuest` effect. After every state change the quest tracker checks the current step of each active quest. When all its `completeWhen` conditions pass, it applies `onComplete` and moves to the next step; after the last step the quest is done. `hint` is the text the scandal board shows for the current step, so write it as a nudge, never the full answer. `nudge` (optional) is a bit more, bought on the board for `economy.hintPrice`; still never the full answer. A finished favour should give the target +1 heart (`addHearts`).
 
 ### Photo shoot: `src/data/shoots/<id>.json`
 
@@ -243,13 +259,10 @@ A quest starts through a `startQuest` effect. After every state change the quest
 ### Speakers: `src/data/speakers.json`
 
 ```json
-{
-  "maya": { "name": "Maya", "portrait": "portrait_maya", "blip": 560 },
-  "glorp": { "name": "Mr. Glorp", "portrait": "portrait_glorp", "blip": 110 }
-}
+{ "maya": { "name": "Maya", "portrait": "portrait_maya", "blip": 560 } }
 ```
 
-Speakers that are not NPC files. Must contain `maya` and `glorp`. `portrait` is optional and must be in `assets.images`; `blip` is Hz (80–1200). `speakerInfo(db, id)` returns `{ name, portrait, blip }` for an NPC, a speaker or (name = the id) an unknown id.
+Speakers that are not NPC files. Must contain `maya`; `glorp` must exist as a speaker or an NPC (he is an NPC now, standing in The Peachy Post). `portrait` is optional and must be in `assets.images`; `blip` is Hz (80–1200). `speakerInfo(db, id)` returns `{ name, portrait, blip }` for an NPC, a speaker or (name = the id) an unknown id.
 
 ### Sounds: `src/data/sfx.json`
 
@@ -261,11 +274,50 @@ All sound is synthesized (`src/audio/sfx.ts`), no audio files. `wave` is `sine|s
 
 ### UI text: `src/data/ui.json`
 
-Strict object of strings: `title`, `ageGate`, `shoot`, `town`, `album`, `errors` (see the file for every key). Missing keys fail validation. Templates use `{amount}`-style placeholders; fill them with `fillText(template, vars)` from `src/content/text.ts`. Scenes never hard-code player-facing strings.
+Strict object of strings: `title`, `ageGate`, `shoot`, `town`, `album`, `bag`, `gift`, `shop`, `board`, `sound`, `errors` (see the file for every key). Missing keys and missing `{placeholders}` fail validation. Templates use `{amount}`-style placeholders; fill them with `fillText(template, vars)` from `src/content/text.ts`. Scenes never hard-code player-facing strings.
 
-### Money
+### Money, days and rent
 
-`GameState.money` starts at 0, changes through shoot pay and `addMoney`, and is never negative. A shoot pays only the improvement over the previous best (`pay[newStars] - pay[oldStars]`), settled once when the reveal starts (`src/systems/shoot/settle.ts`), so retakes can't farm money.
+`GameState.money` starts at `world.start.money`, changes through shoot pay, shops, nudges, rent, contract bonuses and `addMoney`, and is never negative. A shoot pays only the improvement over the previous best (`pay[newStars] - pay[oldStars]`), settled once when the reveal starts (`src/systems/shoot/settle.ts`), so retakes can't farm money.
+
+Days change only when Maya sleeps in her bed (`sleep` in `src/systems/days.ts`; day 1 is a Monday). Every `economy.rentEveryDays` days `economy.rentAmount` is added to `rentOwed`; each sleep pays what money covers. No game over: the rest stays as debt and the landlady nags (`rentOwed` condition, `payRent` effect).
+
+### Hearts and gifts
+
+Hearts are 0–5 per NPC, `hearts.pointsPerHeart` points each (`src/systems/hearts.ts`). Gifts from the bag: loved / liked / neutral / hated points from tuning, once per day per NPC; key items can't be gifted. Talking adds `hearts.chat` once per day. Content gates bolder requests with the `hearts` condition.
+
+### Item: `src/data/items/<id>.json`
+
+```json
+{ "id": "truffle", "name": "Black Truffle", "description": "Gérard. Knobbly, musky, worth more than Maya's flat.", "icon": "icon_placeholder", "tint": "#3B2F2F", "key": true }
+```
+
+`icon` is an image key (16×16; the placeholder is tinted with `tint`). `price` (optional) is the default shop price. `key: true` marks quest items: they can't be gifted.
+
+### Shop: `src/data/shops/<id>.json`
+
+```json
+{ "id": "kiosk", "name": "Kiki's Kiosk", "stock": [{ "item": "coffee" }, { "item": "roses", "price": 15, "if": [{ "type": "flag", "flag": "x" }] }] }
+```
+
+Opened by an `openShop` effect. A stock entry's `price` overrides the item's; every entry needs one of the two. Entries whose `if` fails are hidden and can't be bought.
+
+### Contract: `src/data/contracts/<id>.json`
+
+```json
+{ "id": "old_harbor", "place": "old_harbor", "title": "Old Harbor", "targets": ["samantha"], "bonus": 150,
+  "reward": [{ "type": "giveItem", "item": "neon_wristband" }, { "type": "setFlag", "flag": "neon_mile_unlocked" }] }
+```
+
+Glorp's photo set for one place. A target counts once any shoot whose `npc` is that target has 1★+. Every target needs such a shoot. Claimed through a `claimContract` effect (Glorp's office): pays `bonus` once and applies `reward` (state effects only: no `startShoot`, `openShop` or `claimContract`). The board shows unclaimed contracts first.
+
+### Place: `src/data/places/<id>.json` and `src/data/world.json`
+
+```json
+{ "id": "bistro", "name": "Samantha's Bistro", "map": "bistro", "kind": "interior" }
+```
+
+`map` is a key in `assets.tilemaps`; `kind` is `outdoor` or `interior` (interiors smaller than the screen are centred). `world.json` is `{ "start": { "place": "old_harbor", "spawn": "player", "money": 25 } }`: where a new game begins.
 
 ### Sprite layout: `src/data/sprites/<id>.json`
 
@@ -285,7 +337,7 @@ Strict object of strings: `title`, `ageGate`, `shoot`, `town`, `album`, `errors`
 
 Animations are named `<action>-<down|up|left|right>` (action may contain digits and `_`). `body` is the collision box at the feet, relative to the frame. `feetY` (optional) is the pixel row of the soles from the frame top (default `frameHeight - 2`); the photo shoot stands the subject on its path point with it. In a photo shoot, a sprite's `<pose state>-down` animation (e.g. `pose-down`, `sneeze-down`) plays during that pose; `idle-down` plays during wind-ups or when it's missing. Swapping in the artist's sheet means a new PNG plus new frame numbers here, no code change.
 
-In town, WASD or the arrow keys move Maya. C raises or lowers her camera, including mid-stride. Her camera poses use `hold` while standing and `carry` while walking, with the same frame order and timing as `idle` and `walk`.
+In town, WASD or the arrow keys move Maya; Space/E talks or uses, I opens the bag, J the scandal board, Tab the album, M mutes. C raises or lowers her camera, including mid-stride. Her camera poses use `hold` while standing and `carry` while walking, with the same frame order and timing as `idle` and `walk`.
 
 ### Assets: `src/data/assets.json`
 
@@ -312,17 +364,26 @@ Spritesheet frame sizes come from the sprite layout file that names the texture.
     "slideMs": 560, "popHoldMs": 450, "restMs": 420, "starsBeforeMs": 260, "starStaggerMs": 280,
     "portraitSlideMs": 320, "payBeforeMs": 260, "payCountMs": 900, "hintBeforeMs": 350, "hintBlinkMs": 520
   },
-  "hud": { "moneyCountMs": 600, "moneyBumpMs": 260, "toastMs": 1100 }
+  "hud": { "moneyCountMs": 600, "moneyBumpMs": 260, "toastMs": 1100 },
+  "hearts": { "pointsPerHeart": 100, "max": 5, "loved": 40, "liked": 15, "neutral": 5, "hated": -20, "chat": 5 },
+  "economy": { "rentAmount": 150, "rentEveryDays": 7, "hintPrice": 10 },
+  "place": { "fadeMs": 250 }
 }
 ```
 
-Speeds are px/s, times are ms, `range` is px between feet. `interact.cooldownMs`: after a dialogue closes or Town wakes, interact is ignored this long. `developMs` is how long the reveal polaroid takes to develop untouched; each Space shake cuts `shakeCut` (a share) of the remaining time. During the reveal's presentation, Space/Esc runs it `hurryScale` times faster; once it's done, presses are ignored for `leaveGraceMs` so mashing can't skip reading the pay. `reveal.*` paces the reveal (polaroid slide, pop hold, move to rest, stars, reviewer slide-in, pay count, back-to-town hint); `hud.*` paces the money count-up, its bump and the sound toast. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
+Speeds are px/s, times are ms, `range` is px between feet. `interact.cooldownMs`: after a dialogue closes or Town wakes, interact is ignored this long. `developMs` is how long the reveal polaroid takes to develop untouched; each Space shake cuts `shakeCut` (a share) of the remaining time. During the reveal's presentation, Space/Esc runs it `hurryScale` times faster; once it's done, presses are ignored for `leaveGraceMs` so mashing can't skip reading the pay. `reveal.*` paces the reveal (polaroid slide, pop hold, move to rest, stars, reviewer slide-in, pay count, back-to-town hint); `hud.*` paces the money count-up, its bump and toasts. `hearts.*` and `economy.*` are the friendship and money numbers above; `place.fadeMs` is the fade through a door. Numbers that belong to one piece of content (a shoot's thresholds, a pose's duration) go in that content file instead.
 
 ### Maps (Tiled)
 
 - Orthogonal, 16×16 tiles, saved as JSON in `public/assets/maps/`. **Embed tilesets** in the map (Phaser cannot read external `.tsx`). The tileset's name in Tiled must equal its key in `assets.json`.
 - Tile layers: `ground` (below everyone), `above` (drawn over characters: roofs, lamp tops). Tiles with the custom bool property `collides` block movement.
-- Object layer `entities`: point objects with `type` set to `spawn` (name `player`) or `npc` (custom string property `npcId`). Later: `photo_spot`, `door`.
+- Object layer `entities` (custom properties are Tiled `{ name, type, value }`, all strings):
+  - `spawn` (point): a named arrival point, names unique per map. The start place needs `world.start.spawn` (`player`).
+  - `npc` (point, property `npcId`).
+  - `exit` (rectangle, width and height > 0, properties `to` = place id and `spawn` = spawn name in that place's map): walking Maya's feet into it changes place. No spawn may lie inside an exit (half-open rectangle test in `src/content/mapObjects.ts`), so arriving never bounces back.
+  - `action` (point, property `action` = `sleep` | `board`): interactable like an NPC.
+  - Later: `photo_spot`, `travel`.
+- Boot checks every map (`findMapErrors`) and the exits across maps (`findWorldErrors`). The placeholder maps come from `scripts/gen-map.ts`; a flood-fill test in `src/content/assets.test.ts` checks every spawn reaches every exit, NPC and action.
 
 ## Code style
 

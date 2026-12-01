@@ -36,7 +36,7 @@ function keepKnown<T>(record: Record<string, T>, known: (id: string) => boolean)
   return Object.fromEntries(Object.entries(record).filter(([id]) => known(id)));
 }
 
-/** Reads a save. Anything broken or from another version gives null (start fresh); ids the content lost are dropped. */
+/** Reads a save. Anything broken or from another version gives null (start fresh); unknown items or a vanished quest step break it; other ids the content lost are dropped. */
 export function parseSave(text: string | null, db: ContentDb): GameState | null {
   if (text === null) return null;
   let json: unknown;
@@ -48,6 +48,13 @@ export function parseSave(text: string | null, db: ContentDb): GameState | null 
   const result = SaveSchema.safeParse(json);
   if (!result.success) return null;
   const s = result.data.state;
+  // Ids we cannot tell are harmless (an unknown item may have been a quest item; a quest step past the end
+  // can never complete), so the save is broken rather than silently patched.
+  if (Object.keys(s.items).some((id) => !db.items.has(id))) return null;
+  for (const [id, q] of Object.entries(s.quests)) {
+    const quest = db.quests.get(id);
+    if (quest && !q.done && q.step >= quest.steps.length) return null;
+  }
   const placeKnown = db.places.has(s.place);
   return {
     ...s,

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
 import { GameEvents, type SoundToggled, type Toast } from '../game/events';
 import { getSession } from '../game/session';
+import { toastDuration } from '../systems/toastTime';
 
 const TOAST = { y: 30, fadeMs: 200, padX: 8, padY: 4 };
 
@@ -48,7 +49,7 @@ export class ToastScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.text);
     this.hide?.remove();
     this.text.setText(message).setAlpha(1).setVisible(true);
-    this.hide = this.time.delayedCall(getSession().db.tuning.hud.toastMs, () => {
+    this.hide = this.time.delayedCall(toastDuration(message, getSession().db.tuning.hud.toastMs), () => {
       this.tweens.add({ targets: this.text, alpha: 0, duration: TOAST.fadeMs, onComplete: () => this.text.setVisible(false) });
     });
   }

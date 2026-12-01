@@ -3,7 +3,7 @@ import { getSfx, MUTE_CODE } from '../audio/sfx';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { confirmAdult, isAdultConfirmed } from '../game/ageFlag';
 import { GameEvents, type Toast } from '../game/events';
-import { clearSlot, hasSlot, loadSlot } from '../game/saveSlot';
+import { hasSlot, loadSlot, writeSlot } from '../game/saveSlot';
 import { getSession, initSession } from '../game/session';
 import { latchKeys, type PressLatch } from '../ui/pressLatch';
 import type { TownData } from './TownScene';
@@ -162,8 +162,9 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private newGame(): void {
-    clearSlot();
+    // The old save stays until this fresh one overwrites it, right here.
     initSession(getSession().db);
+    writeSlot(getSession().state);
     this.enterGame();
   }
 

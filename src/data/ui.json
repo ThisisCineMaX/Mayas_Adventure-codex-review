@@ -41,7 +41,8 @@
     "slept": "Day {day}, {weekday}. Slept in. Woke up rested, tousled and suspiciously pleased.",
     "sleptBroke": "Day {day}, {weekday}. Woke up broke, but glowing.",
     "rentPaid": "Mrs. Pfennig took {amount}$ rent. And a long, slow look.",
-    "rentOwed": "Rent owed: {amount}$. Mrs. Pfennig is getting ideas."
+    "rentOwed": "Rent owed: {amount}$. Mrs. Pfennig is getting ideas.",
+    "rentDebt": "Rent owed: {amount}$ (she's counting)"
   },
   "album": {
     "title": "The Collection",

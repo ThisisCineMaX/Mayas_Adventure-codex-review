@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { speakerInfo } from '../content/registry';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { writeSlot } from '../game/saveSlot';
 import { getSession } from '../game/session';
 import { DialogueRunner } from '../systems/dialogue';
 import { DialogueBox } from '../ui/DialogueBox';
@@ -47,6 +48,7 @@ export class CutsceneScene extends Phaser.Scene {
 
   /** `then` is always "town" for now: start Town in the saved place and put the UI overlay on top. */
   private finish(): void {
+    writeSlot(getSession().state);
     this.scene.start('Town', { place: getSession().state.place } satisfies TownData);
     this.scene.launch('UI');
   }

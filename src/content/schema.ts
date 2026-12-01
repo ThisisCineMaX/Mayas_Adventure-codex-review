@@ -302,6 +302,8 @@ export const UiSchema = z.strictObject({
     sleptBroke: Template('day', 'weekday'),
     rentPaid: AmountText,
     rentOwed: AmountText,
+    /** HUD line under the day while rent is owed. */
+    rentDebt: AmountText,
   }),
   album: z.strictObject({ title: Text, locked: Text, empty: Text, closeHint: Text, counter: Template('page', 'total') }),
   bag: z.strictObject({ title: Text, empty: Text, giveHint: Text, closeHint: Text, keyItem: Text, confirmGive: Template('item', 'name') }),

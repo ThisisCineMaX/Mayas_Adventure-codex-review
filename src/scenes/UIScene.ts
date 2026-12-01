@@ -23,6 +23,8 @@ export class UIScene extends Phaser.Scene {
   private moneyCount: Phaser.Tweens.Tween | null = null;
   private dayText!: Phaser.GameObjects.Text;
   private dayShown = 0;
+  private rentText!: Phaser.GameObjects.Text;
+  private rentShown = -1;
 
   constructor() {
     super('UI');
@@ -47,8 +49,13 @@ export class UIScene extends Phaser.Scene {
     this.dayText = this.add
       .text(MONEY.x, MONEY.y + 22, dayLabel(db.ui, state.day), { fontFamily: 'monospace', fontSize: '10px', color: '#F4ECD8', stroke: '#1A1A1F', strokeThickness: 3 })
       .setOrigin(1, 0);
+    this.rentShown = -1;
+    this.rentText = this.add
+      .text(MONEY.x, MONEY.y + 36, '', { fontFamily: 'monospace', fontSize: '10px', color: '#FF8A8A', stroke: '#1A1A1F', strokeThickness: 3 })
+      .setOrigin(1, 0);
+    this.watchRent();
     this.add
-      .text(MONEY.x, MONEY.y + 36, db.ui.town.albumHint, { fontFamily: 'monospace', fontSize: '10px', color: '#D8D2C0', stroke: '#1A1A1F', strokeThickness: 3 })
+      .text(MONEY.x, MONEY.y + 50, db.ui.town.albumHint, { fontFamily: 'monospace', fontSize: '10px', color: '#D8D2C0', stroke: '#1A1A1F', strokeThickness: 3 })
       .setOrigin(1, 0);
     this.box = new DialogueBox(this, db.tuning.dialogue.charsPerSecond, (id) => speakerInfo(db, id).blip, {
       portraitFor: (id) => speakerInfo(db, id).portrait,
@@ -72,6 +79,14 @@ export class UIScene extends Phaser.Scene {
     this.box.update(delta);
     this.watchMoney();
     this.watchDay();
+    this.watchRent();
+  }
+
+  private watchRent(): void {
+    const { db, state } = getSession();
+    if (state.rentOwed === this.rentShown) return;
+    this.rentShown = state.rentOwed;
+    this.rentText.setText(state.rentOwed > 0 ? fillText(db.ui.town.rentDebt, { amount: state.rentOwed }) : '');
   }
 
   private watchDay(): void {

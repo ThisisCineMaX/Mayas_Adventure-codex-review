@@ -60,15 +60,23 @@ describe('save', () => {
     expect(got?.position).toBeNull();
   });
 
-  it('parseSave drops unknown items', () => {
+  it('parseSave drops zero or fractional counts of known items', () => {
     const text = withState((s) => {
       const items = s['items'] as Record<string, unknown>;
-      items['gone'] = 3;
-      items['truffle'] = 0;
+      items['truffle'] = 1.5;
       items['coffee'] = 2;
-      items['half'] = 1.5;
     });
     expect(parseSave(text, db)?.items).toEqual({ coffee: 2 });
+  });
+
+  it('parseSave breaks a save holding an item the content no longer has', () => {
+    expect(parseSave(withState((s) => { (s['items'] as Record<string, unknown>)['gone'] = 3; }), db)).toBeNull();
+  });
+
+  it('parseSave breaks a save whose active quest step no longer exists', () => {
+    expect(parseSave(withState((s) => { (s['quests'] as Record<string, unknown>)['q'] = { step: 2, done: false }; }), db)).toBeNull();
+    // A finished quest is harmless whatever its step.
+    expect(parseSave(withState((s) => { (s['quests'] as Record<string, unknown>)['q'] = { step: 5, done: true }; }), db)).not.toBeNull();
   });
 
   it('parseSave drops unknown contracts', () => {

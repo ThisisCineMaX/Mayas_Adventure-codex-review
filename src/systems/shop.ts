@@ -2,6 +2,7 @@ import type { ContentDb } from '../content/registry';
 import type { Item } from '../content/schema';
 import { checkAll } from './conditions';
 import { addItem } from './inventory';
+import { updateQuests } from './quests';
 import type { GameState } from './state';
 
 export type ShopEntry = { item: Item; price: number };
@@ -30,5 +31,6 @@ export function buy(
   if (state.money < entry.price) return { ok: false, reason: 'money' };
   state.money -= entry.price;
   addItem(state, itemId, 1);
+  updateQuests(state, db);
   return { ok: true, price: entry.price };
 }

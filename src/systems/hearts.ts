@@ -1,5 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import { itemCount, removeItem } from './inventory';
+import { updateQuests } from './quests';
 import type { GameState, Hearts } from './state';
 
 export type GiftResult = {
@@ -33,6 +34,7 @@ export function recordChat(state: GameState, db: ContentDb, npcId: string): bool
   if (state.hearts[npcId]?.chatDay === state.day) return false;
   entry(state, npcId).chatDay = state.day;
   addHeartPoints(state, db, npcId, db.tuning.hearts.chat);
+  updateQuests(state, db);
   return true;
 }
 
@@ -52,5 +54,7 @@ export function giveGift(state: GameState, db: ContentDb, npcId: string, itemId:
         : 'neutral';
   removeItem(state, itemId, 1);
   entry(state, npcId).giftDay = state.day;
-  return { kind, points: addHeartPoints(state, db, npcId, t[kind]) };
+  const points = addHeartPoints(state, db, npcId, t[kind]);
+  updateQuests(state, db);
+  return { kind, points };
 }

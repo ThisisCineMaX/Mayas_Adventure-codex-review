@@ -1,5 +1,6 @@
 import type { ContentDb } from '../content/registry';
 import { contractProgress } from './contracts';
+import { updateQuests } from './quests';
 import type { GameState } from './state';
 
 export type BoardCard =
@@ -45,5 +46,6 @@ export function buyNudge(state: GameState, db: ContentDb, questId: string): 'ok'
   if (state.money < price) return 'money';
   state.money -= price;
   state.nudges[key] = true;
+  updateQuests(state, db);
   return 'ok';
 }

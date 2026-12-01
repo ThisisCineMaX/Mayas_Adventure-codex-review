@@ -52,4 +52,12 @@ describe('shop', () => {
     expect(shopStock(db, state, 'kiosk').map((s) => [s.item.id, s.price])).toEqual([['coffee', 5]]);
     expect(shopStock(db, state, 'nowhere')).toEqual([]);
   });
+
+  it('buy advances a quest waiting for the item', () => {
+    db.quests.get('q')!.steps[0]!.completeWhen = [{ type: 'hasItem', item: 'coffee' }];
+    state.quests['q'] = { step: 0, done: false };
+    state.money = 12;
+    buy(state, db, 'kiosk', 'coffee');
+    expect(state.quests['q']?.step).toBe(1);
+  });
 });

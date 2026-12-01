@@ -187,6 +187,7 @@ export function validRaw(): RawContent {
         sleptBroke: 'Day {day} {weekday} broke',
         rentPaid: 'Paid {amount}$',
         rentOwed: 'Owe {amount}$',
+        rentDebt: 'Debt {amount}$',
       },
       album: { title: 'Album', locked: '???', empty: 'Nothing yet', closeHint: 'Esc: close', counter: '{page} / {total}' },
       bag: { title: 'Bag', empty: 'Empty', giveHint: 'Give to {name}', closeHint: 'Esc: close', keyItem: 'Key item', confirmGive: 'Give {item} to {name}?' },

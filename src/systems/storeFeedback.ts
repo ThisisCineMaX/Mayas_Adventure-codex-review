@@ -7,7 +7,7 @@ export function buyFeedback(result: { ok: true; price: number } | { ok: false; r
 }
 
 /** Which sound and which message buying a nudge gets. `line` is a key under ui.board (null = no message). */
-export function nudgeFeedback(result: 'ok' | 'money' | 'none'): Feedback<'nudgeBought' | 'broke'> {
+export function nudgeFeedback(result: 'ok' | 'money' | 'none'): Feedback<'nudgeBought' | 'broke' | 'noNudge'> {
   if (result === 'ok') return { sound: 'cash', line: 'nudgeBought' };
-  return { sound: 'deny', line: result === 'money' ? 'broke' : null };
+  return { sound: 'deny', line: result === 'money' ? 'broke' : 'noNudge' };
 }

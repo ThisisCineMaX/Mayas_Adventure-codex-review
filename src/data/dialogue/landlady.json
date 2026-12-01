@@ -1,21 +1,80 @@
 {
   "id": "landlady",
   "entries": [
-    { "if": [{ "type": "rentOwed" }], "node": "nag" },
-    { "if": [{ "type": "notFlag", "flag": "landlady_met" }], "node": "hello" },
-    { "if": [{ "type": "contractComplete", "contract": "old_harbor" }], "node": "gossip_glorp" },
     {
-      "if": [{ "type": "questActive", "quest": "samantha_hot_buns" }, { "type": "notFlag", "flag": "samantha_got_truffle" }],
+      "if": [
+        {
+          "type": "rentOwed"
+        },
+        {
+          "type": "money",
+          "min": 1
+        }
+      ],
+      "node": "nag"
+    },
+    {
+      "if": [
+        {
+          "type": "rentOwed"
+        }
+      ],
+      "node": "nag_broke"
+    },
+    {
+      "if": [
+        {
+          "type": "notFlag",
+          "flag": "landlady_met"
+        }
+      ],
+      "node": "hello"
+    },
+    {
+      "if": [
+        {
+          "type": "contractComplete",
+          "contract": "old_harbor"
+        }
+      ],
+      "node": "gossip_glorp"
+    },
+    {
+      "if": [
+        {
+          "type": "questActive",
+          "quest": "samantha_hot_buns"
+        },
+        {
+          "type": "notFlag",
+          "flag": "samantha_got_truffle"
+        }
+      ],
       "node": "gossip_odette"
     },
-    { "if": [{ "type": "questActive", "quest": "samantha_hot_buns" }], "node": "gossip_samantha" },
-    { "node": "gossip" }
+    {
+      "if": [
+        {
+          "type": "questActive",
+          "quest": "samantha_hot_buns"
+        }
+      ],
+      "node": "gossip_samantha"
+    },
+    {
+      "node": "gossip"
+    }
   ],
   "nodes": {
     "hello": {
       "speaker": "landlady",
       "text": "Maya, darling. Still alive? Still renting? Good. Rent's due every week. Like clockwork.",
-      "effects": [{ "type": "setFlag", "flag": "landlady_met" }],
+      "effects": [
+        {
+          "type": "setFlag",
+          "flag": "landlady_met"
+        }
+      ],
       "next": "hello2"
     },
     "hello2": {
@@ -31,15 +90,28 @@
       "speaker": "landlady",
       "text": "Rent, darling. You owe me. I can smell debt on a woman. It smells like your perfume.",
       "choices": [
-        { "text": "Pay what I've got.", "next": "pay" },
-        { "text": "Can I pay in compliments?", "next": "compliments" },
-        { "text": "Later, Mrs. P.", "next": "threat" }
+        {
+          "text": "Pay what I've got.",
+          "next": "pay"
+        },
+        {
+          "text": "Can I pay in compliments?",
+          "next": "compliments"
+        },
+        {
+          "text": "Later, Mrs. P.",
+          "next": "threat"
+        }
       ]
     },
     "pay": {
       "speaker": "landlady",
       "text": "Mm. Still warm. I'll count it later, slowly, in the bath.",
-      "effects": [{ "type": "payRent" }],
+      "effects": [
+        {
+          "type": "payRent"
+        }
+      ],
       "next": "pay2"
     },
     "pay2": {
@@ -75,6 +147,33 @@
     "gossip": {
       "speaker": "landlady",
       "text": "I see everything from my window, darling. Everything. You sleep in your socks."
+    },
+    "nag_broke": {
+      "speaker": "landlady",
+      "text": "Rent, darling. Oh, those empty pockets. I can hear them echo from here. Lovely acoustics.",
+      "next": "nag_broke2"
+    },
+    "nag_broke2": {
+      "speaker": "maya",
+      "text": "I'm a little light this week, Mrs. P. Lint only. Premium lint.",
+      "choices": [
+        {
+          "text": "Can I pay in compliments?",
+          "next": "compliments"
+        },
+        {
+          "text": "Pay in rain checks?",
+          "next": "rain_check"
+        },
+        {
+          "text": "Later, Mrs. P.",
+          "next": "threat"
+        }
+      ]
+    },
+    "rain_check": {
+      "speaker": "landlady",
+      "text": "A rain check. From a woman with no umbrella. Cute. The rent stays on the tab, and the tab bites."
     }
   }
 }

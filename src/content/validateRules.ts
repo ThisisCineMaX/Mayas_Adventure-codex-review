@@ -11,6 +11,7 @@ export function conditionErrors(db: ContentDb, where: string, conditions: Condit
       case 'flag':
       case 'notFlag':
       case 'rentOwed':
+      case 'money':
         break;
       case 'questActive':
       case 'questDone':

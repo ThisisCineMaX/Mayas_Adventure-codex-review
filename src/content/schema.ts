@@ -299,11 +299,12 @@ export const UiSchema = z.strictObject({
     /** Weekday names, Monday first (day 1 is a Monday). */
     weekdays: z.array(Text).length(7),
     slept: Template('day', 'weekday'),
+    sleptBroke: Template('day', 'weekday'),
     rentPaid: AmountText,
     rentOwed: AmountText,
   }),
   album: z.strictObject({ title: Text, locked: Text, empty: Text, closeHint: Text, counter: Template('page', 'total') }),
-  bag: z.strictObject({ title: Text, empty: Text, giveHint: Text, closeHint: Text, keyItem: Text }),
+  bag: z.strictObject({ title: Text, empty: Text, giveHint: Text, closeHint: Text, keyItem: Text, confirmGive: Template('item', 'name') }),
   shop: z.strictObject({ broke: Text, owned: Template('count'), price: AmountText, money: AmountText, buyHint: Text, empty: Text, closeHint: Text }),
   board: z.strictObject({
     title: Text,
@@ -311,6 +312,7 @@ export const UiSchema = z.strictObject({
     giver: Template('name'),
     buyNudge: AmountText,
     nudgeBought: Text,
+    noNudge: Text,
     broke: Text,
     empty: Text,
     closeHint: Text,

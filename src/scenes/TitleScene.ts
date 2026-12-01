@@ -22,6 +22,8 @@ export class TitleScene extends Phaser.Scene {
   /** Whatever the current phase drew; cleared when the next phase opens. */
   private panel: Phaser.GameObjects.GameObject[] = [];
   private labels: string[] = [];
+  /** The menu offers Continue (first option) only when the save loads. */
+  private canContinue = false;
   private options: Phaser.GameObjects.Text[] = [];
   private refusedText: Phaser.GameObjects.Text | null = null;
 
@@ -73,7 +75,7 @@ export class TitleScene extends Phaser.Scene {
     const up = this.presses.consumeAny('UP', 'W');
     const down = this.presses.consumeAny('DOWN', 'S');
     if (up || down) {
-      this.choice = 1 - this.choice;
+      this.choice = (this.choice + 1) % this.labels.length;
       this.refreshOptions();
       getSfx().play('select');
     }
@@ -114,8 +116,13 @@ export class TitleScene extends Phaser.Scene {
   /** Past the gate: offer Continue / New game when a save exists, else start a new game. */
   private afterGate(): void {
     const { ui } = getSession().db;
-    if (hasSlot()) this.openPhase('menu', [ui.title.continue, ui.title.newGame], 250);
-    else this.newGame();
+    const { db } = getSession();
+    this.canContinue = loadSlot(db) !== null;
+    if (this.canContinue) return this.openPhase('menu', [ui.title.continue, ui.title.newGame], 250);
+    if (!hasSlot()) return this.newGame();
+    // A save exists but is broken: only New game, and say why once.
+    this.openPhase('menu', [ui.title.newGame], 250);
+    this.game.events.emit(GameEvents.Toast, { text: ui.title.saveBroken } satisfies Toast);
   }
 
   private refreshOptions(): void {
@@ -130,7 +137,7 @@ export class TitleScene extends Phaser.Scene {
     const { ui } = getSession().db;
     if (this.phase === 'menu') {
       getSfx().play('confirm');
-      if (this.choice === 0) this.continueGame();
+      if (this.canContinue && this.choice === 0) this.continueGame();
       else this.newGame();
     } else if (this.choice === 0) {
       getSfx().play('confirm');

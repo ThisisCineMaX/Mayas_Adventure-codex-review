@@ -10,9 +10,9 @@ describe('buyFeedback', () => {
 });
 
 describe('nudgeFeedback', () => {
-  it('cash and the bought line, deny and the broke line, deny and nothing', () => {
+  it('cash and the bought line, deny and the broke line, deny and the no-nudge line (already bought, or none)', () => {
     expect(nudgeFeedback('ok')).toEqual({ sound: 'cash', line: 'nudgeBought' });
     expect(nudgeFeedback('money')).toEqual({ sound: 'deny', line: 'broke' });
-    expect(nudgeFeedback('none')).toEqual({ sound: 'deny', line: null });
+    expect(nudgeFeedback('none')).toEqual({ sound: 'deny', line: 'noNudge' });
   });
 });

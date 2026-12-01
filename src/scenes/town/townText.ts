@@ -1,6 +1,7 @@
 import type { Ui } from '../../content/schema';
 import { fillText } from '../../content/text';
 import { weekday } from '../../systems/days';
+import { sleepLines, type SleepResult } from '../../systems/sleepReport';
 
 function vars(ui: Ui, day: number): { day: number; weekday: string } {
   return { day, weekday: ui.town.weekdays[weekday(day)] ?? '' };
@@ -12,9 +13,14 @@ export function dayLabel(ui: Ui, day: number): string {
 }
 
 /** The toast after sleeping: the new day, plus what the rent did if it moved. */
-export function sleepToast(ui: Ui, result: { day: number; rentCharged: number; paid: number; owed: number }): string {
-  const lines = [fillText(ui.town.slept, vars(ui, result.day))];
-  if (result.paid > 0) lines.push(fillText(ui.town.rentPaid, { amount: result.paid }));
-  if (result.owed > 0 && (result.rentCharged > 0 || result.paid > 0)) lines.push(fillText(ui.town.rentOwed, { amount: result.owed }));
-  return lines.join('\n');
+export function sleepToast(ui: Ui, result: SleepResult, money: number): string {
+  const text = {
+    slept: fillText(ui.town.slept, vars(ui, result.day)),
+    sleptBroke: fillText(ui.town.sleptBroke, vars(ui, result.day)),
+    rentPaid: fillText(ui.town.rentPaid, { amount: result.paid }),
+    rentOwed: fillText(ui.town.rentOwed, { amount: result.owed }),
+  };
+  return sleepLines(result, money)
+    .map((line) => text[line])
+    .join('\n');
 }

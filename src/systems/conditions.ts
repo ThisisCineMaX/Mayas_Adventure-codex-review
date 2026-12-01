@@ -32,6 +32,8 @@ export function checkCondition(state: GameState, cond: Condition, db: ContentDb)
       return heartsOf(state, db, cond.npc) >= cond.min;
     case 'rentOwed':
       return state.rentOwed > 0;
+    case 'money':
+      return state.money >= cond.min;
     case 'contractComplete': {
       const p = contractProgress(db, state, cond.contract);
       return p.complete && !p.claimed;

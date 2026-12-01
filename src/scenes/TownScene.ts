@@ -153,7 +153,7 @@ export class TownScene extends Phaser.Scene {
     if (action !== 'sleep') return;
     const { db, state } = getSession();
     this.fade(() => {
-      const text = sleepToast(db.ui, sleep(state, db));
+      const text = sleepToast(db.ui, sleep(state, db), state.money);
       this.game.events.emit(GameEvents.Toast, { text } satisfies Toast);
       this.autosave();
       this.fadeBackIn();
@@ -196,6 +196,7 @@ export class TownScene extends Phaser.Scene {
     this.talking = false;
     this.player.setFrozen(false);
     this.interactBlockedUntil = this.time.now + getSession().db.tuning.interact.cooldownMs;
+    if (pendingShoot === null && pendingShop === null) this.autosave();
     if (pendingShoot === null && pendingShop !== null) {
       this.player.setFrozen(true);
       return openShop(this, pendingShop);
@@ -231,6 +232,7 @@ export class TownScene extends Phaser.Scene {
 
   /** Back from a shoot, the album, the bag, the shop or the board: wake everything and swallow stray presses. */
   private onBack(): void {
+    this.autosave();
     this.presses.clear();
     if (this.scene.isPaused()) this.scene.resume();
     else this.scene.wake();

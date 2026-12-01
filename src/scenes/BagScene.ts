@@ -18,6 +18,8 @@ export class BagScene extends Phaser.Scene {
   private presses!: PressLatch;
   private giftTo: string | null = null;
   private index = 0;
+  /** Item id waiting for a second Space to be given. */
+  private confirming: string | null = null;
   private objs: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
@@ -31,6 +33,7 @@ export class BagScene extends Phaser.Scene {
   create(): void {
     const { db } = getSession();
     this.index = 0;
+    this.confirming = null;
     this.objs = [];
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0e0e10, 0.9).setOrigin(0);
     this.add.text(GAME_WIDTH / 2, 20, db.ui.bag.title, { ...TEXT, fontSize: '22px', fontStyle: 'bold', color: '#FFE066' }).setOrigin(0.5);
@@ -49,6 +52,7 @@ export class BagScene extends Phaser.Scene {
     const next = Math.min(Math.max(this.index + dx + dy * GRID.cols, 0), Math.max(n - 1, 0));
     if (n > 0 && next !== this.index) {
       this.index = next;
+      this.confirming = null;
       getSfx().play('select');
       this.render();
     }
@@ -66,6 +70,14 @@ export class BagScene extends Phaser.Scene {
     const entry = inventoryList(state, db)[this.index];
     const npc = this.giftTo ? db.npcs.get(this.giftTo) : undefined;
     if (!entry || !npc) return;
+    if (!entry.item.key && this.confirming !== entry.item.id) {
+      this.confirming = entry.item.id;
+      getSfx().play('select');
+      const text = fillText(db.ui.bag.confirmGive, { item: entry.item.name, name: npc.name });
+      this.game.events.emit(GameEvents.Toast, { text } satisfies Toast);
+      return;
+    }
+    this.confirming = null;
     const result = giveGift(state, db, npc.id, entry.item.id);
     const failed = result.kind === 'already' || result.kind === 'key' || result.kind === 'none';
     getSfx().play(failed ? 'deny' : 'confirm');

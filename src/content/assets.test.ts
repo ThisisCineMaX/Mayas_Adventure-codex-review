@@ -106,6 +106,20 @@ describe.each(Object.keys(db.assets.tilemaps))('map %s', (key) => {
     for (const o of entities.filter((e) => e.type === 'npc')) expect([...db.npcs.keys()]).toContain(prop(o.properties, 'npcId'));
   });
 
+  it('a spawn with an exit straight above or below it (within 3 tiles) is centred on that exit', () => {
+    const exits = entities.filter((o) => o.type === 'exit');
+    const reach = 3 * map.tilewidth;
+    for (const sp of entities.filter((o) => o.type === 'spawn')) {
+      for (const ex of exits) {
+        const w = ex.width ?? 0;
+        const gap = Math.max(ex.y - sp.y, sp.y - (ex.y + (ex.height ?? 0)), 0);
+        const inColumn = sp.x >= ex.x && sp.x <= ex.x + w;
+        if (!inColumn || gap > reach) continue;
+        expect(Math.abs(sp.x - (ex.x + w / 2)), `${key}: spawn ${sp.name} vs exit ${ex.name}`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   it('no entity stands on a colliding tile', () => {
     const ground = layer('ground')?.data ?? [];
     const colliding = new Set<number>();

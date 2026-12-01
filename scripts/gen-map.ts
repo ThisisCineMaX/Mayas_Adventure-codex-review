@@ -52,11 +52,11 @@ function oldHarbor(): void {
   m.building(103, 55, 5, 8, '#');
   // Entities.
   m.spawn('player', 14, 17);
-  m.spawn('maya_door', 12, 15);
+  m.spawnBetween('maya_door', 12, 15);
   m.exit('maya_flat', 12, 13, 2, 'maya_flat', 'door');
-  m.spawn('post_door', 60, 15);
+  m.spawnBetween('post_door', 60, 15);
   m.exit('peachy_post', 60, 13, 2, 'peachy_post', 'door');
-  m.spawn('bistro_door', 29, 51);
+  m.spawnBetween('bistro_door', 29, 51);
   m.exit('bistro', 29, 49, 2, 'bistro', 'door');
   m.npc('landlady', 22, 12);
   m.npc('kiosk', 73, 23);
@@ -73,7 +73,7 @@ function room(): MapGrid {
   m.fill(19, 3, 1, 9, 'i');
   m.fill(0, 11, 20, 1, 'i');
   m.fill(9, 11, 2, 1, 'D');
-  m.spawn('door', 9, 9);
+  m.spawnBetween('door', 9, 9);
   return m;
 }
 

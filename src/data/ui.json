@@ -38,7 +38,8 @@
       "Saturday",
       "Sinday"
     ],
-    "slept": "Day {day}, {weekday}. Woke up broke, but glowing.",
+    "slept": "Day {day}, {weekday}. Slept in. Woke up rested, tousled and suspiciously pleased.",
+    "sleptBroke": "Day {day}, {weekday}. Woke up broke, but glowing.",
     "rentPaid": "Mrs. Pfennig took {amount}$ rent. And a long, slow look.",
     "rentOwed": "Rent owed: {amount}$. Mrs. Pfennig is getting ideas."
   },
@@ -54,7 +55,8 @@
     "empty": "Empty. Just lint and poor decisions.",
     "giveHint": "Space: give to {name}",
     "closeHint": "Esc / I: close",
-    "keyItem": "Key item"
+    "keyItem": "Key item",
+    "confirmGive": "Give {item} to {name}? Space again. Awkward gifts have no refunds."
   },
   "shop": {
     "broke": "Maya checks her pockets. Lint, regret, no money.",
@@ -71,6 +73,7 @@
     "giver": "From {name}",
     "buyNudge": "H: buy a hint ({amount}$)",
     "nudgeBought": "Hint bought. Money well wasted.",
+    "noNudge": "Nothing more to sniff out here. The card is dry.",
     "broke": "Can't afford a hint. Gossip isn't free.",
     "empty": "No scandals pinned up. Go cause some.",
     "closeHint": "Esc / J: close"

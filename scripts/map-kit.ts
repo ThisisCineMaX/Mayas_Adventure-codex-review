@@ -77,6 +77,11 @@ export class MapGrid {
     this.point(name, 'spawn', col, row);
   }
 
+  /** A spawn on the seam between tile `col` and `col + 1`: the centre of a 2-tile door gap. */
+  spawnBetween(name: string, col: number, row: number): void {
+    this.add(name, 'spawn', (col + 1) * TILE, row * TILE + TILE - 2, { point: true }, {});
+  }
+
   npc(npcId: string, col: number, row: number): void {
     this.point(npcId, 'npc', col, row, { npcId });
   }

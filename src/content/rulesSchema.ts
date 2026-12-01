@@ -16,6 +16,8 @@ export const ConditionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('hasItem'), item: Id, count: z.number().int().min(1).optional() }),
   z.strictObject({ type: z.literal('hearts'), npc: Id, min: z.number().int().min(0).max(5) }),
   z.strictObject({ type: z.literal('rentOwed') }),
+  /** Maya holds at least `min` dollars. */
+  z.strictObject({ type: z.literal('money'), min: z.number().int().min(0) }),
   /** Every target shot at 1 star or better and the bonus not yet claimed. */
   z.strictObject({ type: z.literal('contractComplete'), contract: Id }),
   z.strictObject({ type: z.literal('contractClaimed'), contract: Id }),

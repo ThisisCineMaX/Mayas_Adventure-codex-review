@@ -103,3 +103,37 @@ Automated play only (a headless browser running the real game), so this checks t
 - No save: a reload restarts the game and replays the intro.
 - Only Samantha can be shot; the Countess and Coach Dana are album teasers.
 - Placeholder art for Samantha, Glorp, portraits, the photos and the town tiles (Codex and the itch.io tileset pack replace them).
+
+# Phase B "The Loop" (Dec 1, 2026)
+
+Plan: [docs/superpowers/plans/2026-11-30-phase-b-the-loop.md](superpowers/plans/2026-11-30-phase-b-the-loop.md). Branch `phase-b`.
+
+## What a new player gets now
+
+1. **Title:** New game, or Continue when a save loads. The game saves itself on doors, sleep, shoots, after every conversation and every menu.
+2. **Old Harbor, 3×3 screens:** the square with the fountain, the waterfront, the pier, the lighthouse spit. Doors into Maya's flat (bed, corkboard), Samantha's bistro and The Peachy Post (Glorp's desk). Bright placeholder blocks until Codex's tiles arrive.
+3. **The truffle chain:** Samantha wants the rival chef's truffle (Gérard) in her cover shot → Odette trades it for a lost love letter → Pam the postwoman trades the letter for a coffee → Kiki's kiosk sells coffee (or puts it on Maya's tab when she's broke). Truffle to Samantha, +1 heart, she agrees, the shoot.
+4. **Glorp's contract:** the Old Harbor set. Bonus $150 and the Neon Mile wristband (a Phase C tease).
+5. **Bag (I):** gifts to whoever Maya faces (Space twice to confirm). Loved / liked / hated per character; hearts show after their name.
+6. **Scandal board (J or the corkboard):** contract and quest cards; H buys a stronger hint for $10.
+7. **Days and rent:** sleep in Maya's bed. $150 rent every 7 days; when broke, Mrs. Pfennig nags and the debt waits.
+
+## Automated playtest (Playwright, whole loop)
+
+No console or page errors. Passed: kiosk, board and hint, the chain, the truffle-gift refusal, a 3★ shoot (+$200), Glorp's bonus (+$150) and wristband, rent on day 8, Continue after reload. Fixed after the run: lost progress since the last door, door spawns 8 px off-centre (stuck walking straight in), Continue on a corrupt save, a sleep message that always said "broke", the landlady "taking" $0, silent second H, accidental gifts.
+
+## What to watch when friends play
+
+- **Do they find the chain without help?** Where do they stall: Samantha's condition, the postwoman, the rival chef? Do they open the board (J) on their own?
+- **Money pressure:** $25 at the start buys a coffee and a gift, or a coffee and a hint. Does that choice feel interesting or stingy?
+- **Gifts:** do people try gifts at all? Do the loved/hated reactions land as jokes?
+- **Rent:** does anyone sleep long enough to meet Mrs. Pfennig's debt lines? Is weekly rent felt at all yet?
+- **The map:** is 3×3 screens of placeholder blocks readable, or do people get lost? (Real tiles come with Codex.)
+- **Heat level:** the new townsfolk are cheeky; mark lines that should go further for the tone pass.
+
+## Known gaps (on purpose)
+
+- Grace isn't in yet: she waits for Max's character sheet (`docs/characters/grace.md`).
+- No clock, routines or travel yet (Phase C); Neon Mile is only teased.
+- Placeholder art everywhere except Maya.
+- The board shows 4 cards and the shop ~5 rows without scrolling: fine for now, needed when content grows.
